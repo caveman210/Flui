@@ -32,6 +32,7 @@ Singleton {
     property string activePluginId: ""
     property string activePluginViewSource: ""
     property string activePluginAlignment: "center"
+    property string pendingConfigPluginId: ""
 
     // =========================================================
     // LAYOUT

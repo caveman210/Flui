@@ -48,11 +48,9 @@ FloatingWindow {
         var expanded = path.replace("~", Quickshell.env("HOME"))
         customPathVerifier.command = [
             "bash", "-c",
-            "if [ -d \"" + expanded + "\" ]; then \
-                find \"" + expanded + "\" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) 2>/dev/null | wc -l; \
-            else \
-                echo '0'; \
-            fi"
+            "if [ -d \"$1\" ]; then find \"$1\" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) 2>/dev/null | wc -l; else echo '0'; fi",
+            "_",
+            expanded
         ]
         customPathVerifier.running = true
     }

@@ -8,7 +8,10 @@ pub fn run(set_val: Option<String>) {
         }
     }
 
-    println!("{}", get_brightness_pct());
+    match get_brightness_pct() {
+        Some(pct) => println!("{}", pct),
+        None => std::process::exit(1),
+    }
 }
 
 fn get_backlight_dir() -> Option<PathBuf> {
@@ -24,7 +27,7 @@ fn get_backlight_dir() -> Option<PathBuf> {
     None
 }
 
-pub fn get_brightness_pct() -> u32 {
+pub fn get_brightness_pct() -> Option<u32> {
     if let Some(dir) = get_backlight_dir() {
         if let (Ok(cur), Ok(max)) = (
             fs::read_to_string(dir.join("brightness")),
@@ -32,12 +35,12 @@ pub fn get_brightness_pct() -> u32 {
         ) {
             if let (Ok(c), Ok(m)) = (cur.trim().parse::<u64>(), max.trim().parse::<u64>()) {
                 if m > 0 {
-                    return ((c as f64 / m as f64) * 100.0).round() as u32;
+                    return Some(((c as f64 / m as f64) * 100.0).round() as u32);
                 }
             }
         }
     }
-    50
+    None
 }
 
 pub fn set_brightness_pct(pct: u32) {

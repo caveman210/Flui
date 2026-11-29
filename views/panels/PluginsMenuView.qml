@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 
 import "../../core"
+import "../../island"
 import "../../services"
 import "../../styles"
 import "../../config"
@@ -26,6 +27,35 @@ FocusScope {
     property string searchQuery: ""
     property string activeCategory: "all"
     property var activeConfigPlugin: null
+
+    function openPendingConfig() {
+        var pid = IslandState.pendingConfigPluginId
+        if (!pid) return
+        var list = PluginService.plugins || []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id === pid && list[i].settings_entry && PluginService.isPluginEnabled(pid)) {
+                root.activeConfigPlugin = list[i]
+                IslandState.pendingConfigPluginId = ""
+                return
+            }
+        }
+    }
+
+    Connections {
+        target: IslandState
+        function onPendingConfigPluginIdChanged() {
+            root.openPendingConfig()
+        }
+    }
+
+    Connections {
+        target: PluginService
+        function onPluginsChanged() {
+            if (IslandState.pendingConfigPluginId !== "") {
+                root.openPendingConfig()
+            }
+        }
+    }
 
     readonly property var filteredPlugins: {
         var list = PluginService.plugins || []
@@ -53,6 +83,7 @@ FocusScope {
     Component.onCompleted: {
         PluginService.scan()
         forceActiveFocus()
+        Qt.callLater(openPendingConfig)
     }
 
     ColumnLayout {

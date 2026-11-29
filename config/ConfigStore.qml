@@ -54,9 +54,10 @@ Singleton {
 
     property bool loaded: false
     property bool isSaving: false
+    property var _rawJson: ({})
 
     function save() {
-        var data = {
+        var data = Object.assign({}, root._rawJson, {
             "layout": root.layout,
             "barEdgePosition": root.barEdgePosition,
             "autoHideBar": root.autoHideBar,
@@ -76,7 +77,7 @@ Singleton {
             "themedApps": root.themedApps,
             "enabledPlugins": root.enabledPlugins,
             "disabledPlugins": root.disabledPlugins
-        }
+        })
 
         var jsonStr = JSON.stringify(data, null, 2)
         saveProcess.command = [
@@ -95,21 +96,22 @@ Singleton {
 
     function applyJson(json) {
         if (!json || typeof json !== "object") return
+        root._rawJson = json
 
-        if (json.layout !== undefined) root.layout = json.layout
-        if (json.barEdgePosition !== undefined) root.barEdgePosition = json.barEdgePosition
-        if (json.autoHideBar !== undefined) root.autoHideBar = json.autoHideBar
-        if (json.dnd !== undefined) root.dnd = json.dnd
+        if (typeof json.layout === "number") root.layout = Math.max(0, Math.min(2, Math.round(json.layout)))
+        if (typeof json.barEdgePosition === "number") root.barEdgePosition = Math.max(0, Math.min(1, Math.round(json.barEdgePosition)))
+        if (json.autoHideBar !== undefined) root.autoHideBar = !!json.autoHideBar
+        if (json.dnd !== undefined) root.dnd = !!json.dnd
 
-        if (json.nightLightSchedule !== undefined) root.nightLightSchedule = json.nightLightSchedule
-        if (json.nightLightStart !== undefined) root.nightLightStart = json.nightLightStart
-        if (json.nightLightEnd !== undefined) root.nightLightEnd = json.nightLightEnd
-        if (json.nightLightTargetTemp !== undefined) root.nightLightTargetTemp = json.nightLightTargetTemp
+        if (json.nightLightSchedule !== undefined) root.nightLightSchedule = !!json.nightLightSchedule
+        if (typeof json.nightLightStart === "string") root.nightLightStart = json.nightLightStart
+        if (typeof json.nightLightEnd === "string") root.nightLightEnd = json.nightLightEnd
+        if (typeof json.nightLightTargetTemp === "number") root.nightLightTargetTemp = Math.max(2500, Math.min(6500, Math.round(json.nightLightTargetTemp)))
 
-        if (json.wallpaperShuffle !== undefined) root.wallpaperShuffle = json.wallpaperShuffle
-        if (json.wallpaperShuffleInterval !== undefined) root.wallpaperShuffleInterval = json.wallpaperShuffleInterval
-        if (json.wallpaperTransitionType !== undefined) root.wallpaperTransitionType = json.wallpaperTransitionType
-        if (json.wallpaperTransitionDuration !== undefined) root.wallpaperTransitionDuration = json.wallpaperTransitionDuration
+        if (json.wallpaperShuffle !== undefined) root.wallpaperShuffle = !!json.wallpaperShuffle
+        if (typeof json.wallpaperShuffleInterval === "string") root.wallpaperShuffleInterval = json.wallpaperShuffleInterval
+        if (typeof json.wallpaperTransitionType === "string") root.wallpaperTransitionType = json.wallpaperTransitionType
+        if (typeof json.wallpaperTransitionDuration === "number") root.wallpaperTransitionDuration = Math.max(1, Math.min(10, Math.round(json.wallpaperTransitionDuration)))
         if (json.currentWallpaper !== undefined) root.currentWallpaper = json.currentWallpaper
         if (json.wallpaperDir !== undefined) root.wallpaperDir = json.wallpaperDir
         if (json.firstRunCompleted !== undefined) root.firstRunCompleted = json.firstRunCompleted

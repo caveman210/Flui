@@ -54,7 +54,7 @@ Singleton {
     readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME")
         ? (Quickshell.env("XDG_CONFIG_HOME") + "/quickshell")
         : (Quickshell.env("HOME") + "/.config/quickshell")
-    readonly property string themesDir: configDir + "/styles/themes"
+    readonly property string themesDir: Quickshell.shellDir + "/styles/themes"
     readonly property string matugenThemePath: configDir + "/styles/themes/matugen/Theme.qml"
 
     Process {
@@ -219,7 +219,7 @@ Singleton {
 
         process.command = [
             "bash",
-            root.configDir + "/scripts/theme.sh",
+            Quickshell.shellDir + "/scripts/theme.sh",
             themeName
         ]
 

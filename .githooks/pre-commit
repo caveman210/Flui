@@ -22,11 +22,13 @@ if command -v nix >/dev/null 2>&1; then
 fi
 
 # Format staged JSON, YAML with Prettier
-staged_prettier=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(json|yml|yaml)$' || true)
-if [ -n "$staged_prettier" ]; then
-    echo "==> Formatting staged files with Prettier..."
-    npx --yes prettier --write $staged_prettier >/dev/null 2>&1 || true
-    echo "$staged_prettier" | xargs git add
+if command -v npx >/dev/null 2>&1; then
+    staged_prettier=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(json|yml|yaml)$' || true)
+    if [ -n "$staged_prettier" ]; then
+        echo "==> Formatting staged files with Prettier..."
+        npx --yes prettier --write $staged_prettier
+        echo "$staged_prettier" | xargs git add
+    fi
 fi
 
 # Lint staged Python scripts

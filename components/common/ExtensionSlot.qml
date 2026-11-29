@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../services"
 import "../../config"
+import "../../core"
 import "../../island"
 
 // Declarative slot injection & replacement component
@@ -45,6 +46,8 @@ Item {
         try {
             if ("slotHarness" in targetItem) targetItem.slotHarness = activeHarness
             if ("harness" in targetItem) targetItem.harness = activeHarness
+            if (targetItem.islandController !== undefined) targetItem.islandController = IslandController
+            if (targetItem.islandState !== undefined) targetItem.islandState = IslandState
         } catch (e) {}
     }
 
@@ -112,6 +115,7 @@ Item {
     height: implicitHeight
 
     Layout.preferredWidth: implicitWidth
+    Layout.preferredHeight: implicitHeight
     Layout.maximumWidth: (orientation === "horizontal" && activeHarness.totalWidth > 0) ? activeHarness.remainingWidth : -1
     clip: orientation === "horizontal" && activeHarness.totalWidth > 0
 
@@ -150,6 +154,7 @@ Item {
                 visible: pluginActive && (root.positionFilter === "all" || modelData.position === root.positionFilter) && (!item || item.visible)
                 active: pluginActive && root._mounted
                 Layout.fillWidth: visible
+                Layout.preferredHeight: visible && item ? item.implicitHeight : 0
                 source: pluginActive ? modelData.source : ""
                 asynchronous: true
                 onLoaded: root._bindHarness(item)

@@ -15,12 +15,21 @@ import "../../services/shell"
 import "../../services/system"
 import "../../island"
 import "../../config"
+import "../../components/common"
 
 // Compact Settings pane with edge placement, toggles, and manual weather config
 FocusScope {
     id: root
+    clip: true
     implicitWidth: 380
-    implicitHeight: layout.implicitHeight + 28
+
+    readonly property real maxViewHeight: 0.70 * (
+        Quickshell.screens.length > 0
+            ? Quickshell.screens[0].height
+            : 1080
+    )
+
+    implicitHeight: Math.min(layout.implicitHeight + 28, maxViewHeight)
 
     Component.onCompleted: forceActiveFocus()
 
@@ -31,11 +40,20 @@ FocusScope {
         }
     }
 
-    ColumnLayout {
-        id: layout
+    Flickable {
+        id: settingsFlick
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 10
+        contentWidth: width
+        contentHeight: layout.implicitHeight + 28
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: layout
+            width: settingsFlick.width - 28
+            x: 14
+            y: 14
+            spacing: 10
 
         // Compact Header
         RowLayout {
@@ -121,7 +139,7 @@ FocusScope {
         // Toggle Group Container
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: toggleList.implicitHeight + 16
+            implicitHeight: toggleList.implicitHeight + 20
             radius: 12
             color: Theme.surface
             border.width: 1
@@ -241,6 +259,12 @@ FocusScope {
                         TapHandler { onTapped: IslandController.openNightLight() }
                     }
                 }
+
+                // Extensibility Slot: Injected by plugins (e.g. opacity-mode) when enabled
+                ExtensionSlot {
+                    slotName: "settings.rows"
+                    Layout.fillWidth: true
+                }
             }
         }
 
@@ -302,6 +326,7 @@ FocusScope {
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: IslandController.openSystemMenu() }
             }
+        }
         }
     }
 }

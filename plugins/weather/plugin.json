@@ -25,6 +25,11 @@
       "slot": "calendar.weather",
       "source": "CalendarPill.qml",
       "position": "append"
+    },
+    {
+      "slot": "settings.rows",
+      "source": "SettingsRow.qml",
+      "position": "append"
     }
   ]
 }

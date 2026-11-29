@@ -9,19 +9,14 @@ import "."
 
 FocusScope {
     id: root
-    property bool showSettings: false
-    implicitWidth: showSettings ? 440 : 350
-    implicitHeight: showSettings ? (settingsView.implicitHeight + 36) : (layout.implicitHeight + 36)
+    implicitWidth: 350
+    implicitHeight: layout.implicitHeight + 36
 
     Component.onCompleted: forceActiveFocus()
 
     Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape) {
-            if (root.showSettings) {
-                root.showSettings = false
-            } else {
-                IslandController.reset()
-            }
+            IslandController.reset()
             event.accepted = true
         }
     }
@@ -34,7 +29,6 @@ FocusScope {
     // -----------------------------------------------------
     ColumnLayout {
         id: layout
-        visible: !root.showSettings
         anchors.fill: parent
         anchors.margins: 18
         spacing: 12
@@ -84,27 +78,6 @@ FocusScope {
                         ColorAnimation { duration: Theme.animationNormal }
                     }
                 }
-            }
-
-            // Weather Settings Dropdown Button
-            Rectangle {
-                width: 28
-                height: 28
-                radius: 14
-                color: setHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰒓"
-                    color: Theme.accent
-                    font.family: Theme.iconFont
-                    font.pixelSize: 13
-                }
-
-                HoverHandler { id: setHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.showSettings = true }
             }
 
             // Refresh Button (gentle pulse while loading)
@@ -338,57 +311,6 @@ FocusScope {
                     }
                 }
             }
-        }
-    }
-
-    // -----------------------------------------------------
-    // WEATHER SETTINGS SUBVIEW (Toggled via Gear Icon)
-    // -----------------------------------------------------
-    ColumnLayout {
-        id: settingsView
-        visible: root.showSettings
-        anchors.fill: parent
-        anchors.margins: 18
-        spacing: 14
-
-        // Top Navigation Header (Back button to forecast)
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-
-            Rectangle {
-                width: 32
-                height: 32
-                radius: 16
-                color: backHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰁍"
-                    color: Theme.accent
-                    font.family: Theme.iconFont
-                    font.pixelSize: 16
-                }
-
-                HoverHandler { id: backHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.showSettings = false }
-            }
-
-            Text {
-                text: "Weather Settings"
-                color: Theme.textPrimary
-                font.bold: true
-                font.pixelSize: 18
-                Layout.alignment: Qt.AlignVCenter
-            }
-
-            Item { Layout.fillWidth: true }
-        }
-
-        Settings {
-            Layout.fillWidth: true
         }
     }
 }

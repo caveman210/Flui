@@ -22,8 +22,11 @@ Singleton {
 
     // Imperative start/stop driven by wantRun so crash-restarts
     // via restartTimer never fight a property binding.
+    property int _failCount: 0
+
     onWantRunChanged: {
         if (root.wantRun) {
+            root._failCount = 0
             cava.running = false
             cava.running = true
         } else {
@@ -32,10 +35,7 @@ Singleton {
         }
     }
 
-    readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME")
-        ? (Quickshell.env("XDG_CONFIG_HOME") + "/quickshell")
-        : (Quickshell.env("HOME") + "/.config/quickshell")
-    readonly property string cavaConfPath: configDir + "/scripts/cava.conf"
+    readonly property string cavaConfPath: Quickshell.shellDir + "/scripts/cava.conf"
 
     Process {
         id: cava
@@ -67,6 +67,16 @@ Singleton {
 
         onExited: function(exitCode, exitStatus) {
             root.bars = []
+
+            if (exitCode !== 0) {
+                root._failCount += 1
+                if (root._failCount >= 5) {
+                    console.warn("CavaService: stopping restarts after 5 consecutive failures (exitCode=" + exitCode + ")")
+                    return
+                }
+            } else {
+                root._failCount = 0
+            }
 
             if (root.wantRun)
                 restartTimer.restart()

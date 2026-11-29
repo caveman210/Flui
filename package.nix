@@ -81,6 +81,7 @@ rustPlatform.buildRustPackage {
     chmod +x "$out/bin/flui"
 
     wrapProgram "$out/bin/flui" \
+      --set FLUI_HELPER "$out/bin/flui-helper" \
       --prefix PATH : ${
         lib.makeBinPath [
           quickshell

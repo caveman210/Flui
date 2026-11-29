@@ -24,6 +24,8 @@ pub struct PluginExtension {
     pub slot: String,
     pub source: String,
     pub position: Option<String>, // "append", "prepend", "replace"
+    #[serde(default, rename = "customWidget")]
+    pub custom_widget: bool,
     #[serde(skip_deserializing)]
     pub resolved_source: Option<String>,
 }
@@ -215,14 +217,13 @@ pub fn scan_plugins_dir(dir: &Path) -> Vec<PluginManifest> {
                                 }
                             }
 
-                            // Check for missing system dependencies
+                            // Check for missing system dependencies directly on PATH (no shell)
                             if let Some(ref dep_list) = item.deps {
+                                let path_var = env::var_os("PATH").unwrap_or_default();
+                                let paths: Vec<PathBuf> = env::split_paths(&path_var).collect();
                                 for dep in dep_list {
-                                    let found = Command::new("sh")
-                                        .args(["-c", &format!("command -v {} > /dev/null 2>&1", dep)])
-                                        .status()
-                                        .map(|s| s.success())
-                                        .unwrap_or(false);
+                                    let is_safe = !dep.is_empty() && !dep.contains('/');
+                                    let found = is_safe && paths.iter().any(|dir| dir.join(dep).is_file());
                                     if !found {
                                         item.missing_deps.push(dep.clone());
                                     }
@@ -237,6 +238,7 @@ pub fn scan_plugins_dir(dir: &Path) -> Vec<PluginManifest> {
             }
         }
     }
+    list.sort_by(|a, b| a.id.cmp(&b.id));
     list
 }
 

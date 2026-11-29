@@ -206,7 +206,7 @@ jobs:
           if [ -n "$c_files" ]; then
             for c in $c_files; do
               echo "Syntax-checking C: $c"
-              gcc -fsyntax-only "$c" || true
+              gcc -fsyntax-only "$c" || exit 1
             done
             echo "C files verified."
           else
@@ -218,7 +218,7 @@ jobs:
           if [ -n "$cpp_files" ]; then
             for cpp in $cpp_files; do
               echo "Syntax-checking C++: $cpp"
-              g++ -fsyntax-only "$cpp" || true
+              g++ -fsyntax-only "$cpp" || exit 1
             done
             echo "C++ files verified."
           else

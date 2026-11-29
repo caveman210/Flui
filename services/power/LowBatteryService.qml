@@ -52,13 +52,13 @@ Singleton {
     readonly property bool isNearChargeLimit: available && pluggedIn && hasChargeLimit && percentage >= (chargeLimit - 5) && !isOverLimit
     readonly property bool active: isLow || isNearChargeLimit || isOverLimit
     readonly property string displayText: isOverLimit
-        ? (percentage + "% (! Over Limit)")
-        : (isNearChargeLimit ? (percentage + "% (Unplug)") : (percentage + "%"))
+        ? (percentage + "%!")
+        : (percentage + "%")
 
     Process {
         id: limitDetector
         command: [
-            Quickshell.env("HOME") + "/.config/quickshell/helpers/target/release/flui-helper",
+            Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
             "battery"
         ]
         stdout: StdioCollector {

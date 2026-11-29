@@ -38,6 +38,12 @@ Singleton {
             IslandState.pluginsMenuMode
     }
 
+    function openPluginSettings(pluginId) {
+        IslandState.pendingConfigPluginId = pluginId || ""
+        IslandState.mode =
+            IslandState.pluginsMenuMode
+    }
+
     function openPluginView(pluginId, alignment) {
         PluginService.openView(pluginId, alignment)
     }

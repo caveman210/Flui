@@ -55,7 +55,9 @@ Singleton {
         extractedColors = []
         colorExtractorProcess.command = [
             "bash", "-c",
-            "magick \"" + path + "\" -resize 100x100 +dither -colors 8 -unique-colors txt:- 2>/dev/null | grep -o '#[0-9a-fA-F]\\{6\\}' || true"
+            "magick \"$1\" -resize 100x100 +dither -colors 8 -unique-colors txt:- 2>/dev/null | grep -o '#[0-9a-fA-F]\\{6\\}' || true",
+            "_",
+            path
         ]
         colorExtractorProcess.running = true
     }
@@ -64,7 +66,7 @@ Singleton {
         id: scanProcess
         command: {
             var cmd = [
-                Quickshell.env("HOME") + "/.config/quickshell/helpers/target/release/flui-helper",
+                Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
                 "wallpapers"
             ]
             var dir = (ConfigStore.wallpaperDir || "").replace("~", Quickshell.env("HOME")).trim()

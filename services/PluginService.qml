@@ -6,6 +6,7 @@ import Quickshell.Io
 import "../config"
 import "../island"
 import "../core"
+import "power"
 
 Singleton {
     id: root
@@ -39,12 +40,17 @@ Singleton {
         return res
     }
 
-    Repeater {
+    Instantiator {
         model: root.activeServiceEntries
         delegate: Loader {
             required property var modelData
             source: modelData
             active: true
+            onLoaded: {
+                if (item && item.powerProfileService !== undefined) {
+                    item.powerProfileService = PowerProfileService
+                }
+            }
         }
     }
 
@@ -149,7 +155,7 @@ Singleton {
         if (!filePath) return ""
         if (filePath.indexOf("file://") === 0) return filePath
         if (filePath.indexOf("/") === 0) return "file://" + filePath
-        return "file://" + Quickshell.configDir + "/" + filePath
+        return "file://" + Quickshell.shellDir + "/" + filePath
     }
 
     // Returns file:// path to a plugin's panel view component
@@ -207,13 +213,19 @@ Singleton {
                     var ext = p.extensions[j]
                     if (!ext.slot || !ext.resolved_source) continue
 
-                    if (!registry[ext.slot]) {
-                        registry[ext.slot] = []
+                    var targetSlot = ext.slot
+                    if (targetSlot === "controlCenter.cards" && !ext.customWidget) {
+                        targetSlot = "controlCenter.tiles"
                     }
-                    registry[ext.slot].push({
+
+                    if (!registry[targetSlot]) {
+                        registry[targetSlot] = []
+                    }
+                    registry[targetSlot].push({
                         pluginId: p.id,
                         source: root.toFileUrl(ext.resolved_source),
-                        position: ext.position || "append"
+                        position: ext.position || "append",
+                        customWidget: !!ext.customWidget
                     })
                 }
             }
@@ -224,8 +236,9 @@ Singleton {
     Process {
         id: scannerProc
         command: [
-            Quickshell.env("HOME") + "/.config/quickshell/helpers/target/release/flui-helper",
-            "plugins"
+            Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
+            "plugins",
+            Quickshell.shellDir + "/plugins"
         ]
         stdout: StdioCollector {
             onStreamFinished: {

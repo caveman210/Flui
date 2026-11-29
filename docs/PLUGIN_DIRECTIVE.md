@@ -112,15 +112,20 @@ These are the named `ExtensionSlot` injection points that exist in core. A plugi
 ### Control Center Slots
 | Slot | Surface |
 |------|---------|
-| `controlCenter.cards` | Card grid in CC panel |
+| `controlCenter.cards` | Quick-action icon row (default) or custom card area (`customWidget: true`) |
+| `controlCenter.tiles` | Quick-action icon row alongside built-in CC icons |
 | `controlCenter.header` | Above the card grid |
 | `controlCenter.footer` | Below the card grid |
+
+> **Control Center UI Rule**: By default, extensions targeting `controlCenter.cards` (without `"customWidget": true`) are routed into the quick-action icon row (`controlCenter.tiles`) and **must** render as an icon-only `52px`-tall tile button matching the existing CC icons (`radius: 16`, `1px` `Theme.border`, `color: active ? Theme.accent : Theme.surface`, centered `Theme.iconFont` `20px` glyph switching by state). Only when `"customWidget": true` is explicitly set on the extension entry in `plugin.json` does it render as a custom widget in `controlCenter.cards` below the icon row.
 
 ### Settings Pane Slots
 | Slot | Surface |
 |------|---------|
 | `settings.rows` | Row-list area inside the Settings panel |
 | `settings.nav` | Navigation button row at the bottom of Settings |
+
+> **Settings Row UI Rule**: Extensions injected into `settings.rows` should match `SettingsView.qml` toggle rows (a `1px` `Theme.border` divider above a `RowLayout` with a `16px` `Theme.iconFont` icon, `13px` label / `11px` `Theme.textMuted` subtitle, and a `44x24` pill toggle or `28x28` action button).
 
 ### Calendar Slots
 | Slot | Surface |

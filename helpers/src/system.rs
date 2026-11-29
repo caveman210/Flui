@@ -41,7 +41,7 @@ fn read_os_name() -> String {
 fn read_hostname() -> String {
     fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "nixpad".to_string())
+        .unwrap_or_else(|_| "linux".to_string())
 }
 
 fn read_kernel() -> String {
@@ -85,15 +85,21 @@ fn read_gpu_info() -> String {
     let pci_dir = Path::new("/sys/bus/pci/devices");
     if let Ok(entries) = fs::read_dir(pci_dir) {
         for entry in entries.flatten() {
-            let class_file = entry.path().join("class");
-            if let Ok(class) = fs::read_to_string(class_file) {
-                if class.trim().starts_with("0x03") { // PCI Display controller class
-                    return "AMD Radeon Graphics".to_string();
+            let dev_path = entry.path();
+            if let Ok(class) = fs::read_to_string(dev_path.join("class")) {
+                if class.trim().starts_with("0x03") {
+                    let vendor = fs::read_to_string(dev_path.join("vendor")).unwrap_or_default();
+                    return match vendor.trim() {
+                        "0x1002" => "AMD GPU".to_string(),
+                        "0x8086" => "Intel GPU".to_string(),
+                        "0x10de" => "NVIDIA GPU".to_string(),
+                        _ => "Display Controller".to_string(),
+                    };
                 }
             }
         }
     }
-    "Integrated Graphics".to_string()
+    "Unknown GPU".to_string()
 }
 
 fn read_memory_summary() -> String {

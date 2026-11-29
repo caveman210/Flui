@@ -42,11 +42,20 @@ FocusScope {
         }
     }
 
-    ColumnLayout {
-        id: layout
+    Flickable {
+        id: ccFlick
         anchors.fill: parent
-        anchors.margins: 20
-        spacing: 16
+        contentWidth: width
+        contentHeight: layout.implicitHeight + 40
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: layout
+            width: ccFlick.width - 40
+            x: 20
+            y: 20
+            spacing: 16
 
         // Header: Title + Settings Shortcut + Battery
         RowLayout {
@@ -103,15 +112,20 @@ FocusScope {
             }
         }
 
-        // Quick Action Tiles: Icon-only Grid (6 icons across 3 or 6 columns)
-        RowLayout {
+        // Quick Action Tiles: Icon-only Grid (strictly 6 equal-width tiles per row, left-aligned overflow)
+        GridLayout {
+            id: quickTilesGrid
             Layout.fillWidth: true
-            spacing: 10
+            columns: 6
+            columnSpacing: 10
+            rowSpacing: 10
+
+            readonly property real tileWidth: Math.floor((layout.width - (columns - 1) * columnSpacing) / columns)
 
             // 1. Wi-Fi
             Rectangle {
-                Layout.fillWidth: true
-                height: 52
+                Layout.preferredWidth: quickTilesGrid.tileWidth
+                Layout.preferredHeight: 52
                 radius: 16
                 color: WifiService.connected ? Theme.accent : Theme.surface
                 border.width: 1
@@ -130,8 +144,8 @@ FocusScope {
 
             // 2. Bluetooth
             Rectangle {
-                Layout.fillWidth: true
-                height: 52
+                Layout.preferredWidth: quickTilesGrid.tileWidth
+                Layout.preferredHeight: 52
                 radius: 16
                 color: BluetoothService.enabled ? Theme.accent : Theme.surface
                 border.width: 1
@@ -150,8 +164,8 @@ FocusScope {
 
             // 3. Microphone Toggle
             Rectangle {
-                Layout.fillWidth: true
-                height: 52
+                Layout.preferredWidth: quickTilesGrid.tileWidth
+                Layout.preferredHeight: 52
                 radius: 16
                 color: !MicrophoneService.muted ? Theme.accent : Theme.surface
                 border.width: 1
@@ -170,8 +184,8 @@ FocusScope {
 
             // 4. Night Light Toggle
             Rectangle {
-                Layout.fillWidth: true
-                height: 52
+                Layout.preferredWidth: quickTilesGrid.tileWidth
+                Layout.preferredHeight: 52
                 radius: 16
                 color: NightLightService.enabled ? Theme.accent : Theme.surface
                 border.width: 1
@@ -203,8 +217,8 @@ FocusScope {
 
             // 5. Do Not Disturb
             Rectangle {
-                Layout.fillWidth: true
-                height: 52
+                Layout.preferredWidth: quickTilesGrid.tileWidth
+                Layout.preferredHeight: 52
                 radius: 16
                 color: NotificationService.dnd ? Theme.accent : Theme.surface
                 border.width: 1
@@ -223,8 +237,8 @@ FocusScope {
 
             // 6. Power Profile Toggle (tlp-pd)
             Rectangle {
-                Layout.fillWidth: true
-                height: 52
+                Layout.preferredWidth: quickTilesGrid.tileWidth
+                Layout.preferredHeight: 52
                 radius: 16
                 color: PowerProfileService.isPerformance ? Theme.accent : Theme.surface
                 border.width: 1
@@ -239,6 +253,28 @@ FocusScope {
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: PowerProfileService.cycleProfile() }
+            }
+
+            // 7+. Plugin Quick Action Icon Tiles (default controlCenter.cards without customWidget)
+            Repeater {
+                id: pluginTilesRepeater
+                model: PluginService.getSlotInjections("controlCenter.tiles")
+                delegate: Loader {
+                    required property var modelData
+                    readonly property bool pluginActive: (ConfigStore.disabledPlugins, ConfigStore.enabledPlugins, PluginService.isPluginEnabled(modelData.pluginId))
+
+                    visible: pluginActive && (!item || item.visible)
+                    active: pluginActive
+                    Layout.preferredWidth: quickTilesGrid.tileWidth
+                    Layout.preferredHeight: 52
+                    source: pluginActive ? modelData.source : ""
+                    asynchronous: true
+                    onLoaded: {
+                        if (item && item.powerProfileService !== undefined) {
+                            item.powerProfileService = PowerProfileService
+                        }
+                    }
+                }
             }
         }
 
@@ -263,11 +299,12 @@ FocusScope {
             }
 
             // Brightness Slider
-            ControlSlider {
-                Layout.fillWidth: true
-                icon: BrightnessService.brightnessIcon
-                value: BrightnessService.brightness / 100
-                onValueChangedByUser: function(v) { BrightnessService.setBrightness(v * 100) }
+                ControlSlider {
+                    Layout.fillWidth: true
+                    icon: BrightnessService.brightnessIcon
+                    value: BrightnessService.brightness / 100
+                    onValueChangedByUser: function(v) { BrightnessService.setBrightness(v * 100) }
+                }
             }
         }
     }
