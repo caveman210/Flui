@@ -15,3 +15,7 @@ helpers/target
 # Compiled binaries
 bin/
 **/bin/
+
+__pycache__/
+**/__pycache__/
+*.py[cod]

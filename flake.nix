@@ -61,7 +61,7 @@
               enable = lib.mkOption {
                 type = lib.types.bool;
                 default = true;
-                description = "Install Bluetooth OBEX file transfer and D-Bus agent dependencies (bluez, dbus, libnotify). Python with dbus-python and pygobject3 is already wrapped into the flui package PATH.";
+                description = "Install Bluetooth OBEX file transfer runtime dependencies (bluez, dbus, libnotify). Python D-Bus deps are scoped privately inside the flui wrapper to avoid colliding with a global python3.";
               };
             };
           };
