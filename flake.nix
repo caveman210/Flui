@@ -76,6 +76,26 @@
               pkgs.libnotify
             ];
 
+            home.activation.fluiSync = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+              configDir="''${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
+              $DRY_RUN_CMD mkdir -p "$configDir"
+              $DRY_RUN_CMD ${pkgs.rsync}/bin/rsync -a --chmod=u+w \
+                --exclude '/settings.json' \
+                --exclude '/.current_theme' \
+                --exclude '/.current_theme.backup' \
+                --exclude '/styles/themes/matugen/Theme.qml' \
+                "${cfg.package}/share/flui/" "$configDir/"
+
+              if [ ! -f "$configDir/settings.json" ] && [ -f "$configDir/settings.json.example" ]; then
+                $DRY_RUN_CMD cp --no-preserve=mode "$configDir/settings.json.example" "$configDir/settings.json"
+              fi
+
+              $DRY_RUN_CMD mkdir -p "$configDir/styles/themes/matugen"
+              if [ ! -f "$configDir/styles/themes/matugen/Theme.qml" ] && [ -f "$configDir/styles/themes/matugen/Theme.qml.example" ]; then
+                $DRY_RUN_CMD cp --no-preserve=mode "$configDir/styles/themes/matugen/Theme.qml.example" "$configDir/styles/themes/matugen/Theme.qml"
+              fi
+            '';
+
             systemd.user.services.flui = lib.mkIf cfg.systemd.enable {
               Unit = {
                 Description = "Flui desktop shell";

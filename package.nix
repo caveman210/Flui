@@ -33,12 +33,16 @@ rustPlatform.buildRustPackage {
       path: type:
       let
         base = baseNameOf path;
+        relPath = lib.removePrefix (toString ./. + "/") (toString path);
       in
       !(lib.hasPrefix "." base && base != ".config")
       && base != "flake.nix"
       && base != "flake.lock"
       && base != "package.nix"
-      && base != "result";
+      && base != "result"
+      && relPath != "assets/screenshots"
+      && relPath != "docs"
+      && relPath != "README.md";
   };
 
   sourceRoot = "source/helpers";
@@ -82,6 +86,10 @@ rustPlatform.buildRustPackage {
     if [ "$1" = "ipc" ]; then
       shift
       exec quickshell ipc call flui "$@"
+    fi
+
+    if [ -f "$CONFIG_DIR/shell.qml" ]; then
+      exec quickshell -c "$CONFIG_DIR" "$@"
     fi
 
     exec quickshell -c "@FLUI_SHARE@" "$@"
