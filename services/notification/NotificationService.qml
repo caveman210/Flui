@@ -63,6 +63,8 @@ Singleton {
         ? activeCalls[Math.min(activeCallIndex, activeCalls.length - 1)]
         : null
 
+    property bool hasHighPriority: false
+
     function nextCall() {
         if (root.activeCalls.length > 1) {
             root.activeCallIndex = (root.activeCallIndex + 1) % root.activeCalls.length
@@ -305,6 +307,9 @@ Singleton {
         root.unreadCount++
 
         var isCall = NotifUtils.looksLikeCall(snap)
+        if (snap.urgency === "critical" || isCall) {
+            root.hasHighPriority = true
+        }
         if (isCall) {
             root.addActiveCall(snap)
         } else {
@@ -381,6 +386,9 @@ Singleton {
 
             root.lastWritten[nid] = snap
             model.applyRecord(rec)
+
+            if (NotifUtils.looksLikeCall(snap))
+                root.addActiveCall(snap)
 
             if (!lw || lw.image !== snap.image)
                 NotificationStore.enqueueMedia(nid, rec.seq, snap.image)
@@ -464,6 +472,7 @@ Singleton {
         model.replay(NotificationStore.records,
                      NotificationStore.startOfToday())
         root.unreadCount = 0
+        root.hasHighPriority = false
     }
 
     // ---- durable store events -------------------------------------
@@ -498,10 +507,12 @@ Singleton {
     function clear() {
         model.clear()
         root.unreadCount = 0
+        root.hasHighPriority = false
     }
 
     function markRead() {
         root.unreadCount = 0
+        root.hasHighPriority = false
     }
 
     function messageText(msg) {

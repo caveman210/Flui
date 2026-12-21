@@ -15,6 +15,7 @@ Singleton {
     // Bar / Island Display
     property int layout: 0 // 0 = Pill, 1 = Notch, 2 = Bar
     property int barEdgePosition: 0 // 0 = Top, 1 = Bottom
+    property bool barCompact: false
     property bool autoHideBar: false
 
     // Control Center & Notification
@@ -60,6 +61,7 @@ Singleton {
         var data = Object.assign({}, root._rawJson, {
             "layout": root.layout,
             "barEdgePosition": root.barEdgePosition,
+            "barCompact": root.barCompact,
             "autoHideBar": root.autoHideBar,
             "dnd": root.dnd,
             "nightLightSchedule": root.nightLightSchedule,
@@ -100,6 +102,7 @@ Singleton {
 
         if (typeof json.layout === "number") root.layout = Math.max(0, Math.min(2, Math.round(json.layout)))
         if (typeof json.barEdgePosition === "number") root.barEdgePosition = Math.max(0, Math.min(1, Math.round(json.barEdgePosition)))
+        if (json.barCompact !== undefined) root.barCompact = !!json.barCompact
         if (json.autoHideBar !== undefined) root.autoHideBar = !!json.autoHideBar
         if (json.dnd !== undefined) root.dnd = !!json.dnd
 

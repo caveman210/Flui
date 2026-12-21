@@ -58,13 +58,16 @@ Singleton {
     Process {
         id: limitDetector
         command: [
-            Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
+            Quickshell.shellDir + "/scripts/flui-helper.sh",
             "battery"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
+                const raw = text.trim()
+                if (raw.length === 0)
+                    return
                 try {
-                    var data = JSON.parse(text.trim())
+                    var data = JSON.parse(raw)
                     root.chargeLimit = data.limit || 80
                     root.hasChargeLimit = data.has_limit
                 } catch (e) {

@@ -12,6 +12,7 @@ Item {
     property real availableWidth: slotHarness ? slotHarness.availableWidth : -1
 
     readonly property bool isBar: ConfigStore.layout === 2 || (slotHarness && slotHarness.isBar)
+    readonly property bool isCompactBar: !!(slotHarness && slotHarness.isCompactBar)
 
     // Privacy indicators count for notch/pill collision avoidance (bar layout is completely unaffected)
     readonly property int privacyCount: slotHarness ? slotHarness.privacyCount : (!isBar
@@ -40,7 +41,7 @@ Item {
         }
 
         Text {
-            text: WeatherService.temp + (WeatherService.city ? " " + WeatherService.city : "")
+            text: WeatherService.temp + (!root.isCompactBar && WeatherService.city ? " " + WeatherService.city : "")
             color: Theme.textPrimary
             font.pixelSize: 12
             font.bold: true

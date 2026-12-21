@@ -543,6 +543,15 @@ FocusScope {
                     ? ("file://" + root.activeConfigPlugin.settings_entry)
                     : ""
             }
+
+            Connections {
+                target: pluginSettingsLoader.item
+                ignoreUnknownSignals: true
+
+                function onOpenPluginViewRequested(pluginId) {
+                    PluginService.openView(pluginId, "center")
+                }
+            }
         }
     }
 

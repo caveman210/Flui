@@ -8,6 +8,7 @@ QtObject {
     property real totalWidth: 0
     property var allotments: ({})
     property bool isBar: false
+    property bool isCompactBar: false
     property int privacyCount: 0
     property bool privacyActive: false
 

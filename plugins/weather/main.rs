@@ -73,10 +73,11 @@ pub async fn run(provider_opt: Option<String>, location_opt: Option<String>) {
 }
 
 async fn fetch_wttr(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
-    let url = if location.trim().is_empty() {
-        "https://wttr.in/?format=j1".to_string()
+    let (url, fallback_city) = if location.trim().is_empty() {
+        let (lat, lon, city) = resolve_coordinates("").await?;
+        (format!("https://wttr.in/{:.4},{:.4}?format=j1", lat, lon), city)
     } else {
-        format!("https://wttr.in/{}?format=j1", location.trim())
+        (format!("https://wttr.in/{}?format=j1", location.trim()), location.trim().to_string())
     };
 
     let client = reqwest::Client::builder()
@@ -101,14 +102,18 @@ async fn fetch_wttr(location: &str) -> Result<WeatherData, Box<dyn std::error::E
         .and_then(|s| s.as_str())
         .unwrap_or("Clear");
 
-    let city = v.get("nearest_area")
-        .and_then(|a| a.get(0))
-        .and_then(|area| area.get("areaName"))
-        .and_then(|an| an.get(0))
-        .and_then(|v| v.get("value"))
-        .and_then(|s| s.as_str())
-        .unwrap_or("")
-        .to_string();
+    let city = if !fallback_city.is_empty() {
+        fallback_city
+    } else {
+        v.get("nearest_area")
+            .and_then(|a| a.get(0))
+            .and_then(|area| area.get("areaName"))
+            .and_then(|an| an.get(0))
+            .and_then(|v| v.get("value"))
+            .and_then(|s| s.as_str())
+            .unwrap_or("")
+            .to_string()
+    };
 
     let weather_day = v.get("weather").and_then(|w| w.get(0));
     let max_temp = weather_day.and_then(|w| w.get("maxtempC")).and_then(|m| m.as_str()).unwrap_or(temp_c);
@@ -278,6 +283,150 @@ async fn fetch_aggregator(location: &str) -> Result<WeatherData, Box<dyn std::er
     Err("Aggregator failed".into())
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct GeoCandidate {
+    lat: f64,
+    lon: f64,
+    city: String,
+    priority: u8,
+}
+
+#[derive(Serialize, Deserialize)]
+struct CachedGeo {
+    lat: f64,
+    lon: f64,
+    city: String,
+    timestamp: i64,
+}
+
+fn haversine_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    let r = 6371.0_f64;
+    let dlat = (lat2 - lat1).to_radians();
+    let dlon = (lon2 - lon1).to_radians();
+    let a = (dlat / 2.0).sin().powi(2)
+        + lat1.to_radians().cos() * lat2.to_radians().cos() * (dlon / 2.0).sin().powi(2);
+    2.0 * r * a.sqrt().asin()
+}
+
+fn unix_now() -> i64 {
+    let mut now: libc::time_t = 0;
+    unsafe {
+        libc::time(&mut now);
+    }
+    now as i64
+}
+
+async fn geo_from_ipinfo(client: &reqwest::Client) -> Option<GeoCandidate> {
+    let v: serde_json::Value = client.get("https://ipinfo.io/json").send().await.ok()?.json().await.ok()?;
+    let loc = v.get("loc")?.as_str()?;
+    let mut parts = loc.split(',');
+    let lat: f64 = parts.next()?.trim().parse().ok()?;
+    let lon: f64 = parts.next()?.trim().parse().ok()?;
+    let city = v.get("city").and_then(|c| c.as_str()).unwrap_or("").to_string();
+    if lat == 0.0 && lon == 0.0 { return None; }
+    Some(GeoCandidate { lat, lon, city, priority: 5 })
+}
+
+async fn geo_from_ipwho(client: &reqwest::Client) -> Option<GeoCandidate> {
+    let v: serde_json::Value = client.get("https://ipwho.is/").send().await.ok()?.json().await.ok()?;
+    if v.get("success").and_then(|s| s.as_bool()) == Some(false) { return None; }
+    let lat = v.get("latitude")?.as_f64()?;
+    let lon = v.get("longitude")?.as_f64()?;
+    let city = v.get("city").and_then(|c| c.as_str()).unwrap_or("").to_string();
+    if lat == 0.0 && lon == 0.0 { return None; }
+    Some(GeoCandidate { lat, lon, city, priority: 4 })
+}
+
+async fn geo_from_ipapi(client: &reqwest::Client) -> Option<GeoCandidate> {
+    let v: serde_json::Value = client
+        .get("http://ip-api.com/json/?fields=status,city,lat,lon")
+        .send().await.ok()?.json().await.ok()?;
+    if v.get("status").and_then(|s| s.as_str()) != Some("success") { return None; }
+    let lat = v.get("lat")?.as_f64()?;
+    let lon = v.get("lon")?.as_f64()?;
+    let city = v.get("city").and_then(|c| c.as_str()).unwrap_or("").to_string();
+    if lat == 0.0 && lon == 0.0 { return None; }
+    Some(GeoCandidate { lat, lon, city, priority: 3 })
+}
+
+async fn geo_from_geojs(client: &reqwest::Client) -> Option<GeoCandidate> {
+    let v: serde_json::Value = client
+        .get("https://get.geojs.io/v1/ip/geo.json")
+        .send().await.ok()?.json().await.ok()?;
+    let lat: f64 = v.get("latitude")?.as_str()?.parse().ok()?;
+    let lon: f64 = v.get("longitude")?.as_str()?.parse().ok()?;
+    let city = v.get("city").and_then(|c| c.as_str()).unwrap_or("").to_string();
+    if lat == 0.0 && lon == 0.0 { return None; }
+    Some(GeoCandidate { lat, lon, city, priority: 2 })
+}
+
+async fn geo_from_wttr(client: &reqwest::Client) -> Option<GeoCandidate> {
+    let v: serde_json::Value = client
+        .get("https://wttr.in/?format=j1")
+        .send().await.ok()?.json().await.ok()?;
+    let area = v.get("nearest_area")?.get(0)?;
+    let lat: f64 = area.get("latitude")?.as_str()?.parse().ok()?;
+    let lon: f64 = area.get("longitude")?.as_str()?.parse().ok()?;
+    let city = area.get("areaName")
+        .and_then(|a| a.get(0))
+        .and_then(|x| x.get("value"))
+        .and_then(|s| s.as_str())
+        .unwrap_or("")
+        .to_string();
+    if lat == 0.0 && lon == 0.0 { return None; }
+    Some(GeoCandidate { lat, lon, city, priority: 1 })
+}
+
+// Collapse providers that return near-identical coordinates (< 5 km) so
+// multiple services mirroring the same stale GeoIP database count as one
+// database entry rather than outvoting an independent source. Then group
+// unique entries within 150 km into regional consensus clusters.
+fn compute_geo_consensus(candidates: Vec<GeoCandidate>) -> Option<(f64, f64, String)> {
+    if candidates.is_empty() {
+        return None;
+    }
+
+    let mut deduped: Vec<GeoCandidate> = Vec::new();
+    for c in candidates {
+        if let Some(existing) = deduped.iter_mut().find(|e| haversine_km(e.lat, e.lon, c.lat, c.lon) < 5.0) {
+            if c.priority > existing.priority {
+                *existing = c;
+            }
+        } else {
+            deduped.push(c);
+        }
+    }
+
+    let mut best_cluster: Vec<&GeoCandidate> = Vec::new();
+    let mut best_priority: u8 = 0;
+
+    for anchor in &deduped {
+        let cluster: Vec<&GeoCandidate> = deduped
+            .iter()
+            .filter(|other| haversine_km(anchor.lat, anchor.lon, other.lat, other.lon) <= 150.0)
+            .collect();
+        let top_prio = cluster.iter().map(|c| c.priority).max().unwrap_or(0);
+        if cluster.len() > best_cluster.len()
+            || (cluster.len() == best_cluster.len() && top_prio > best_priority)
+        {
+            best_cluster = cluster;
+            best_priority = top_prio;
+        }
+    }
+
+    let count = best_cluster.len() as f64;
+    let avg_lat = best_cluster.iter().map(|c| c.lat).sum::<f64>() / count;
+    let avg_lon = best_cluster.iter().map(|c| c.lon).sum::<f64>() / count;
+    let city = best_cluster
+        .iter()
+        .filter(|c| !c.city.is_empty())
+        .max_by_key(|c| c.priority)
+        .map(|c| c.city.clone())
+        .unwrap_or_default();
+
+    Some((avg_lat, avg_lon, city))
+}
+
 async fn resolve_coordinates(location: &str) -> Result<(f64, f64, String), Box<dyn std::error::Error>> {
     if !location.trim().is_empty() {
         let url = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1", location.trim());
@@ -294,16 +443,52 @@ async fn resolve_coordinates(location: &str) -> Result<(f64, f64, String), Box<d
         }
     }
 
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(3)).build()?;
-    if let Ok(resp) = client.get("https://wttr.in/?format=j1").send().await {
-        if let Ok(v) = resp.json::<serde_json::Value>().await {
-            if let Some(area) = v.get("nearest_area").and_then(|a| a.get(0)) {
-                let city = area.get("areaName").and_then(|a| a.get(0)).and_then(|v| v.get("value")).and_then(|s| s.as_str()).unwrap_or("").to_string();
-                let lat = area.get("latitude").and_then(|l| l.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0.0);
-                let lon = area.get("longitude").and_then(|l| l.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0.0);
-                return Ok((lat, lon, city));
-            }
+    let cache_dir = get_cache_dir();
+    let geo_cache = cache_dir.join("geo.json");
+    let now = unix_now();
+    let cached: Option<CachedGeo> = fs::read_to_string(&geo_cache)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok());
+
+    if let Some(ref c) = cached {
+        if now - c.timestamp < 900 && !(c.lat == 0.0 && c.lon == 0.0) {
+            return Ok((c.lat, c.lon, c.city.clone()));
         }
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(3))
+        .user_agent("flui-shell/1.0")
+        .build()?;
+
+    let (r_ipinfo, r_ipwho, r_ipapi, r_geojs, r_wttr) = tokio::join!(
+        geo_from_ipinfo(&client),
+        geo_from_ipwho(&client),
+        geo_from_ipapi(&client),
+        geo_from_geojs(&client),
+        geo_from_wttr(&client),
+    );
+
+    let candidates: Vec<GeoCandidate> = [r_ipinfo, r_ipwho, r_ipapi, r_geojs, r_wttr]
+        .into_iter()
+        .flatten()
+        .collect();
+
+    if let Some((lat, lon, city)) = compute_geo_consensus(candidates) {
+        let _ = fs::create_dir_all(&cache_dir);
+        if let Ok(json) = serde_json::to_string(&CachedGeo {
+            lat,
+            lon,
+            city: city.clone(),
+            timestamp: now,
+        }) {
+            let _ = fs::write(&geo_cache, json);
+        }
+        return Ok((lat, lon, city));
+    }
+
+    if let Some(c) = cached {
+        return Ok((c.lat, c.lon, c.city));
     }
 
     Ok((8.5241, 76.9366, "Thiruvananthapuram".to_string()))

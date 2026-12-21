@@ -10,16 +10,16 @@ import "../../services"
 import "../../services/connectivity"
 import "../../styles"
 
-// Wi-Fi network picker, opened from the control center card or via
-// IPC. Lists visible networks (connected -> saved -> rest), with an
-// inline password prompt for new secured networks. Scanning only
-// runs while this pane is open.
+// Wi-Fi network picker with grouped sections (Connected, Saved,
+// Available), signal badges, security pills, inline password drawer
+// with visibility toggle, and keyboard navigation.
 FocusScope {
     id: root
 
     readonly property var device: WifiService.wifiDevice
 
-    property var networkList: []
+    property var rows: []          // [{ type: "header", label, count } | { type: "net", net, flatIndex }]
+    property var networkList: []   // flat array of WifiNetwork for keyboard nav
     property int selectedRow: 0
 
     property bool scanning: false
@@ -27,6 +27,7 @@ FocusScope {
     property var pskNetwork: null
     property string pskText: ""
     property string pskError: ""
+    property bool pskVisible: false
 
     property string errorName: ""
     property string errorText: ""
@@ -39,13 +40,13 @@ FocusScope {
             : 1080
     )
 
-    implicitHeight: Math.min(layout.implicitHeight + 44, maxViewHeight)
+    implicitHeight: Math.min(layout.implicitHeight + 40, maxViewHeight)
 
     Component.onCompleted: {
         rebuild()
         forceActiveFocus()
 
-        if (device) {
+        if (device && WifiService.enabled) {
             device.scannerEnabled = true
             startScanFeedback()
         }
@@ -56,14 +57,10 @@ FocusScope {
             device.scannerEnabled = false
     }
 
-    // The backend scan is fire-and-forget: results trickle in via
-    // networks.valuesChanged. Keep the rescan icon spinning until
-    // results stop arriving, with a hard cap so it can never hang.
     Timer {
         id: scanSpinTimer
         interval: 5000
         repeat: false
-
         onTriggered: root.scanning = false
     }
 
@@ -71,30 +68,32 @@ FocusScope {
         id: scanMaxTimer
         interval: 12000
         repeat: false
-
         onTriggered: root.scanning = false
     }
 
-    // Add/remove of network objects goes through the ObjectModel.
-    // Property-level changes (connected/known) are caught in the
-    // delegates so rows re-rank without a polling timer.
     Connections {
         target: root.device ? root.device.networks : null
 
         function onValuesChanged() {
             if (root.scanning)
                 scanSpinTimer.restart()
-
             Qt.callLater(root.rebuild)
         }
     }
 
+    function rowIndexForNetIndex(netIdx) {
+        for (let i = 0; i < root.rows.length; ++i) {
+            if (root.rows[i].type === "net" && root.rows[i].flatIndex === netIdx)
+                return i
+        }
+        return -1
+    }
+
     onSelectedRowChanged: {
         Qt.callLater(function() {
-            networkListView.positionViewAtIndex(
-                root.selectedRow,
-                ListView.Contain
-            )
+            const idx = root.rowIndexForNetIndex(root.selectedRow)
+            if (idx >= 0)
+                networkListView.positionViewAtIndex(idx, ListView.Contain)
         })
     }
 
@@ -102,37 +101,29 @@ FocusScope {
         switch (event.key) {
         case Qt.Key_Up:
         case Qt.Key_K:
-
             if (root.selectedRow > 0)
                 root.selectedRow--
-
             event.accepted = true
             break
 
         case Qt.Key_Down:
         case Qt.Key_J:
-
             if (root.selectedRow < root.networkList.length - 1)
                 root.selectedRow++
-
             event.accepted = true
             break
 
         case Qt.Key_Return:
         case Qt.Key_Enter:
-
             root.activateSelected()
-
             event.accepted = true
             break
 
         case Qt.Key_Escape:
-
             if (root.pskNetwork !== null)
                 root.cancelPsk()
             else
                 IslandController.reset()
-
             event.accepted = true
             break
         }
@@ -143,60 +134,81 @@ FocusScope {
     // =========================================================
 
     function rank(net) {
-        return net.connected
-            ? 0
-            : (net.known ? 1 : 2)
+        return net.connected ? 0 : (net.known ? 1 : 2)
     }
 
     function strengthOf(net) {
-        return typeof net.signalStrength === "number"
-            ? net.signalStrength
-            : -1
+        return typeof net.signalStrength === "number" ? net.signalStrength : -1
     }
 
     function better(a, b) {
         if (rank(a) !== rank(b))
             return rank(a) < rank(b)
-
         return strengthOf(a) > strengthOf(b)
     }
 
-    // Collapse multiple APs sharing an SSID down to the best backing
-    // network, then sort connected -> saved -> name.
     function rebuild() {
-        const list = []
+        const connected = []
+        const saved = []
+        const available = []
 
-        if (root.device) {
+        if (root.device && root.device.networks) {
             const nets = root.device.networks.values
             const byName = {}
 
             for (let i = 0; i < nets.length; ++i) {
                 const net = nets[i]
-
                 if (!net || !net.name || net.name === "")
                     continue
 
                 const prev = byName[net.name]
-
                 if (!prev || better(net, prev))
                     byName[net.name] = net
             }
 
-            for (const key in byName)
-                list.push(byName[key])
-
-            list.sort(function(a, b) {
-                if (rank(a) !== rank(b))
-                    return rank(a) - rank(b)
-
-                return String(a.name).localeCompare(String(b.name))
-            })
+            for (const key in byName) {
+                const n = byName[key]
+                if (n.connected)
+                    connected.push(n)
+                else if (n.known)
+                    saved.push(n)
+                else
+                    available.push(n)
+            }
         }
 
-        root.networkList = list
+        const bySignal = function(a, b) {
+            const diff = strengthOf(b) - strengthOf(a)
+            if (Math.abs(diff) > 0.05)
+                return diff
+            return String(a.name).localeCompare(String(b.name))
+        }
+        connected.sort(bySignal)
+        saved.sort(bySignal)
+        available.sort(bySignal)
 
-        if (root.selectedRow >= list.length)
-            root.selectedRow = Math.max(0, list.length - 1)
+        const flat = []
+        const built = []
+
+        const pushSection = function(label, items) {
+            if (items.length === 0)
+                return
+            built.push({ type: "header", label: label, count: items.length })
+            for (let i = 0; i < items.length; ++i) {
+                built.push({ type: "net", net: items[i], flatIndex: flat.length })
+                flat.push(items[i])
+            }
+        }
+
+        pushSection("CONNECTED", connected)
+        pushSection("SAVED", saved)
+        pushSection("AVAILABLE", available)
+
+        root.networkList = flat
+        root.rows = built
+
+        if (root.selectedRow >= flat.length)
+            root.selectedRow = Math.max(0, flat.length - 1)
     }
 
     // =========================================================
@@ -204,9 +216,7 @@ FocusScope {
     // =========================================================
 
     function isOpen(net) {
-        return net
-            && (net.security === WifiSecurityType.Open
-                || net.security === WifiSecurityType.Owe)
+        return net && (net.security === WifiSecurityType.Open || net.security === WifiSecurityType.Owe)
     }
 
     function locked(net) {
@@ -220,12 +230,7 @@ FocusScope {
         root.errorName = ""
         root.errorText = ""
 
-        if (net.connected) {
-            net.disconnect()
-            return
-        }
-
-        if (net.state === ConnectionState.Connecting) {
+        if (net.connected || net.state === ConnectionState.Connecting) {
             net.disconnect()
             return
         }
@@ -242,6 +247,7 @@ FocusScope {
         root.pskNetwork = net
         root.pskText = ""
         root.pskError = ""
+        root.pskVisible = false
     }
 
     function submitPsk() {
@@ -249,10 +255,11 @@ FocusScope {
             return
 
         const net = root.pskNetwork
-
+        const psk = root.pskText
         root.pskNetwork = null
         root.pskError = ""
-        net.connectWithPsk(root.pskText)
+        root.pskVisible = false
+        net.connectWithPsk(psk)
         root.forceActiveFocus()
     }
 
@@ -260,6 +267,7 @@ FocusScope {
         root.pskNetwork = null
         root.pskText = ""
         root.pskError = ""
+        root.pskVisible = false
         root.forceActiveFocus()
     }
 
@@ -268,9 +276,7 @@ FocusScope {
             return
 
         primaryAction(
-            root.networkList[
-                Math.min(root.selectedRow, root.networkList.length - 1)
-            ]
+            root.networkList[Math.min(root.selectedRow, root.networkList.length - 1)]
         )
     }
 
@@ -281,15 +287,13 @@ FocusScope {
     }
 
     function rescan() {
-        if (!root.device)
+        if (!root.device || !WifiService.enabled)
             return
 
         startScanFeedback()
-
         root.device.scannerEnabled = false
-
         Qt.callLater(function() {
-            if (root.device)
+            if (root.device && WifiService.enabled)
                 root.device.scannerEnabled = true
         })
     }
@@ -299,59 +303,28 @@ FocusScope {
     // =========================================================
 
     function signalGlyph(strength) {
-        if (strength >= 0.8)
-            return "󰤨"
-
-        if (strength >= 0.6)
-            return "󰤥"
-
-        if (strength >= 0.4)
-            return "󰤢"
-
-        if (strength >= 0.2)
-            return "󰤟"
-
+        if (strength >= 0.8) return "󰤨"
+        if (strength >= 0.6) return "󰤥"
+        if (strength >= 0.4) return "󰤢"
+        if (strength >= 0.2) return "󰤟"
         return "󰤯"
     }
 
     function securityLabel(net) {
-        if (!net)
-            return ""
-
+        if (!net) return ""
         switch (net.security) {
-        case WifiSecurityType.Wpa3SuiteB192:
-            return "WPA3 Enterprise"
-
-        case WifiSecurityType.Sae:
-            return "WPA3"
-
-        case WifiSecurityType.Wpa2Eap:
-            return "WPA2 Enterprise"
-
-        case WifiSecurityType.Wpa2Psk:
-            return "WPA2"
-
-        case WifiSecurityType.WpaEap:
-            return "WPA Enterprise"
-
-        case WifiSecurityType.WpaPsk:
-            return "WPA"
-
+        case WifiSecurityType.Wpa3SuiteB192: return "WPA3 Ent."
+        case WifiSecurityType.Sae: return "WPA3"
+        case WifiSecurityType.Wpa2Eap: return "WPA2 Ent."
+        case WifiSecurityType.Wpa2Psk: return "WPA2"
+        case WifiSecurityType.WpaEap: return "WPA Ent."
+        case WifiSecurityType.WpaPsk: return "WPA"
         case WifiSecurityType.StaticWep:
-        case WifiSecurityType.DynamicWep:
-            return "WEP"
-
-        case WifiSecurityType.Leap:
-            return "LEAP"
-
-        case WifiSecurityType.Owe:
-            return "OWE"
-
-        case WifiSecurityType.Open:
-            return "Open"
-
-        default:
-            return ""
+        case WifiSecurityType.DynamicWep: return "WEP"
+        case WifiSecurityType.Leap: return "LEAP"
+        case WifiSecurityType.Owe: return "OWE"
+        case WifiSecurityType.Open: return "Open"
+        default: return ""
         }
     }
 
@@ -363,44 +336,26 @@ FocusScope {
             const pct = typeof net.signalStrength === "number"
                 ? Math.round(net.signalStrength * 100) + "%"
                 : ""
-
-            return pct !== ""
-                ? "Connected · " + pct
-                : "Connected"
+            return pct !== "" ? "Connected · " + pct : "Connected"
         }
 
         if (net.state === ConnectionState.Connecting)
-            return "Connecting..."
-
+            return "Connecting…"
         if (net.state === ConnectionState.Disconnecting)
-            return "Disconnecting..."
+            return "Disconnecting…"
 
-        const sec = securityLabel(net)
-
-        if (net.known)
-            return sec !== ""
-                ? "Saved · " + sec
-                : "Saved"
-
-        return sec
+        return net.known ? "Saved" : "Available"
     }
 
     function primaryLabel(net) {
-        if (net.connected)
-            return "Disconnect"
-
-        if (net.state === ConnectionState.Connecting)
-            return "Cancel"
-
-        if (net.known || isOpen(net))
-            return "Connect"
-
+        if (net.connected) return "Disconnect"
+        if (net.state === ConnectionState.Connecting) return "Cancel"
+        if (net.known || isOpen(net)) return "Connect"
         return "Join"
     }
 
     function isNeutralAction(net) {
-        return net.connected
-            || net.state === ConnectionState.Connecting
+        return net.connected || net.state === ConnectionState.Connecting
     }
 
     // =========================================================
@@ -410,72 +365,125 @@ FocusScope {
     ColumnLayout {
         id: layout
         anchors.fill: parent
-        anchors.margins: 22
-        spacing: 16
+        anchors.margins: 20
+        spacing: 14
 
+        // Header
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 12
 
-            Text {
-                text: "Wi-Fi"
-                color: Theme.textPrimary
-                font.pixelSize: 20
-                font.bold: true
+            Rectangle {
+                Layout.preferredWidth: 36
+                Layout.preferredHeight: 36
+                radius: 10
+                color: WifiService.enabled
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                    : Theme.buttonBackground
+
+                Text {
+                    anchors.centerIn: parent
+                    text: WifiService.enabled ? WifiService.icon : "󰤭"
+                    color: WifiService.enabled ? Theme.accent : Theme.textMuted
+                    font.family: Theme.iconFont
+                    font.pixelSize: 18
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+
+                Text {
+                    text: "Wi-Fi"
+                    color: Theme.textPrimary
+                    font.pixelSize: 16
+                    font.bold: true
+                }
+
+                Text {
+                    Layout.maximumWidth: 220
+                    text: !WifiService.enabled
+                        ? "Turned off"
+                        : WifiService.connected
+                            ? WifiService.ssid + " · " + WifiService.strength + "%"
+                            : root.scanning
+                                ? "Scanning for networks…"
+                                : "Not connected"
+                    color: WifiService.enabled && WifiService.connected
+                        ? Theme.success
+                        : Theme.textSecondary
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
             }
 
             Item {
                 Layout.fillWidth: true
             }
 
-            Text {
-                Layout.maximumWidth: 150
-                visible: WifiService.enabled
-                text: WifiService.subtitle
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                elide: Text.ElideRight
-            }
-
+            // Rescan button
             Rectangle {
-                implicitWidth: 30
-                implicitHeight: 30
-                radius: 15
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                radius: 10
                 visible: WifiService.enabled
-                color: rescanHover.hovered
-                    ? Theme.buttonHover
-                    : Theme.buttonBackground
+                color: rescanHover.hovered ? Theme.buttonHover : Theme.buttonBackground
 
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Theme.animationFast
-                    }
+                Behavior on color { ColorAnimation { duration: Theme.animationFast } }
+
+                HoverHandler { id: rescanHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: root.rescan() }
+
+                // Static refresh glyph when idle
+                Text {
+                    anchors.centerIn: parent
+                    visible: !root.scanning
+                    text: "󰑓"
+                    color: Theme.textPrimary
+                    font.family: Theme.iconFontMono
+                    font.pixelSize: 15
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
 
-                HoverHandler {
-                    id: rescanHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: root.rescan()
-                }
-
+                // Mathematically centered circular arc spinner while scanning
                 Item {
                     anchors.centerIn: parent
+                    visible: root.scanning
                     width: 16
                     height: 16
-                    transformOrigin: Item.Center
-                    rotation: 0
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰑓"
-                        color: Theme.textPrimary
-                        font.family: Theme.iconFontMono
-                        font.pixelSize: 14
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+                    Canvas {
+                        id: wifiSpinnerCanvas
+                        anchors.fill: parent
+                        antialiasing: true
+
+                        property color strokeColor: Theme.accent
+                        onStrokeColorChanged: requestPaint()
+                        Component.onCompleted: requestPaint()
+
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            const r = Math.min(width, height) / 2 - 2
+                            const cx = width / 2
+                            const cy = height / 2
+
+                            ctx.beginPath()
+                            ctx.arc(cx, cy, r, 0, Math.PI * 2)
+                            ctx.strokeStyle = Qt.rgba(strokeColor.r, strokeColor.g, strokeColor.b, 0.22)
+                            ctx.lineWidth = 2
+                            ctx.stroke()
+
+                            ctx.beginPath()
+                            ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI * 0.9)
+                            ctx.strokeStyle = strokeColor
+                            ctx.lineWidth = 2
+                            ctx.lineCap = "round"
+                            ctx.stroke()
+                        }
                     }
 
                     NumberAnimation on rotation {
@@ -483,64 +491,48 @@ FocusScope {
                         loops: Animation.Infinite
                         from: 0
                         to: 360
-                        duration: 1100
+                        duration: 900
                     }
                 }
             }
 
+            // Power toggle
             Rectangle {
                 id: toggle
-                implicitWidth: 44
-                implicitHeight: 24
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 24
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 radius: 12
-                color: WifiService.enabled
-                    ? Theme.accent
-                    : Theme.buttonBackground
+                color: WifiService.enabled ? Theme.accent : Theme.buttonBackground
 
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Theme.animationFast
-                    }
-                }
+                Behavior on color { ColorAnimation { duration: Theme.animationFast } }
 
-                HoverHandler {
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: WifiService.toggle()
-                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: WifiService.toggle() }
 
                 Rectangle {
                     width: 18
                     height: 18
                     radius: 9
                     y: 3
-                    x: WifiService.enabled
-                        ? parent.width - width - 3
-                        : 3
-                    color: WifiService.enabled
-                        ? Theme.background
-                        : Theme.textSecondary
+                    x: WifiService.enabled ? parent.width - width - 3 : 3
+                    color: WifiService.enabled ? Theme.background : Theme.textSecondary
 
                     Behavior on x {
-                        NumberAnimation {
-                            duration: Theme.animationFast
-                        }
+                        NumberAnimation { duration: Theme.animationFast; easing.type: Easing.OutCubic }
                     }
                 }
             }
         }
 
+        // Inline password drawer
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 56
-            radius: 14
+            implicitHeight: pskCol.implicitHeight + 24
+            radius: 12
             color: Theme.surface
             border.width: 1
-            border.color: root.pskError !== ""
-                ? Theme.danger
-                : Theme.borderSelected
+            border.color: root.pskError !== "" ? Theme.danger : Theme.borderSelected
             visible: root.pskNetwork !== null
 
             onVisibleChanged: {
@@ -552,385 +544,434 @@ FocusScope {
                 }
             }
 
-            RowLayout {
+            ColumnLayout {
+                id: pskCol
                 anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
+                anchors.margins: 12
                 spacing: 10
 
-                Text {
-                    text: "󰌾"
-                    color: Theme.textSecondary
-                    font.family: Theme.iconFont
-                    font.pixelSize: 16
-                }
-
-                ColumnLayout {
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: 0
+                    spacing: 8
+
+                    Text {
+                        text: "󰌾"
+                        color: root.pskError !== "" ? Theme.danger : Theme.accent
+                        font.family: Theme.iconFont
+                        font.pixelSize: 14
+                    }
 
                     Text {
                         Layout.fillWidth: true
                         text: root.pskError !== ""
                             ? root.pskError
-                            : (root.pskNetwork
-                                ? "Password for " + root.pskNetwork.name
-                                : "")
-                        color: root.pskError !== ""
-                            ? Theme.danger
-                            : Theme.textSecondary
-                        font.pixelSize: 10
+                            : (root.pskNetwork ? "Join " + root.pskNetwork.name : "")
+                        color: root.pskError !== "" ? Theme.danger : Theme.textPrimary
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
+                }
 
-                    TextInput {
-                        id: pskInput
-                        Layout.fillWidth: true
-                        color: Theme.textPrimary
-                        font.pixelSize: 13
-                        echoMode: TextInput.Password
-                        passwordCharacter: "•"
-                        selectByMouse: true
-                        clip: true
-                        inputMethodHints: Qt.ImhHiddenText
-                            | Qt.ImhNoPredictiveText
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 36
+                    radius: 9
+                    color: Theme.background
+                    border.width: 1
+                    border.color: pskInput.activeFocus ? Theme.accent : Theme.border
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 8
+                        spacing: 6
+
+                        TextInput {
+                            id: pskInput
+                            Layout.fillWidth: true
+                            color: Theme.textPrimary
+                            font.pixelSize: 13
+                            echoMode: root.pskVisible ? TextInput.Normal : TextInput.Password
+                            passwordCharacter: "•"
+                            selectByMouse: true
+                            clip: true
+                            inputMethodHints: Qt.ImhHiddenText | Qt.ImhNoPredictiveText
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: pskInput.text === ""
+                                text: "Enter password"
+                                color: Theme.textMuted
+                                font.family: pskInput.font.family
+                                font.pixelSize: pskInput.font.pixelSize
+                            }
+
+                            onTextEdited: root.pskText = text
+
+                            Keys.onReturnPressed: function(event) {
+                                root.submitPsk()
+                                event.accepted = true
+                            }
+                            Keys.onEnterPressed: function(event) {
+                                root.submitPsk()
+                                event.accepted = true
+                            }
+                            Keys.onEscapePressed: function(event) {
+                                root.cancelPsk()
+                                event.accepted = true
+                            }
+                        }
 
                         Text {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: pskInput.text === ""
-                            text: "Password"
-                            color: Theme.textMuted
-                            font.family: pskInput.font.family
-                            font.pixelSize: pskInput.font.pixelSize
-                        }
+                            text: root.pskVisible ? "󰈉" : "󰈈"
+                            color: eyeHover.hovered ? Theme.textPrimary : Theme.textMuted
+                            font.family: Theme.iconFont
+                            font.pixelSize: 15
+                            leftPadding: 4
+                            rightPadding: 2
 
-                        onTextEdited: root.pskText = text
-
-                        Keys.onReturnPressed: function(event) {
-                            root.submitPsk()
-                            event.accepted = true
-                        }
-
-                        Keys.onEnterPressed: function(event) {
-                            root.submitPsk()
-                            event.accepted = true
-                        }
-
-                        Keys.onEscapePressed: function(event) {
-                            root.cancelPsk()
-                            event.accepted = true
-                        }
-
-                        Keys.onUpPressed: function(event) {
-                            if (root.selectedRow > 0)
-                                root.selectedRow--
-
-                            event.accepted = true
-                        }
-
-                        Keys.onDownPressed: function(event) {
-                            if (root.selectedRow < root.networkList.length - 1)
-                                root.selectedRow++
-
-                            event.accepted = true
+                            HoverHandler { id: eyeHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                onTapped: root.pskVisible = !root.pskVisible
+                            }
                         }
                     }
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 64
-                    implicitHeight: 30
-                    radius: 15
-                    color: cancelHover.hovered
-                        ? Theme.buttonHover
-                        : Theme.buttonBackground
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
 
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.animationFast
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        implicitWidth: 68
+                        height: 30
+                        radius: 9
+                        color: cancelHover.hovered ? Theme.buttonHover : Theme.buttonBackground
+
+                        Behavior on color { ColorAnimation { duration: Theme.animationFast } }
+                        HoverHandler { id: cancelHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            onTapped: function(event) {
+                                event.accepted = true
+                                root.cancelPsk()
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Cancel"
+                            color: Theme.textPrimary
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
                         }
                     }
 
-                    HoverHandler {
-                        id: cancelHover
-                        cursorShape: Qt.PointingHandCursor
-                    }
+                    Rectangle {
+                        implicitWidth: 82
+                        height: 30
+                        radius: 9
+                        color: Theme.accent
+                        opacity: root.pskText.length > 0 ? 1 : 0.4
 
-                    TapHandler {
-                        onTapped: function(event) {
-                            event.accepted = true
-                            root.cancelPsk()
+                        Behavior on opacity { NumberAnimation { duration: Theme.animationFast } }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            onTapped: function(event) {
+                                event.accepted = true
+                                root.submitPsk()
+                            }
                         }
-                    }
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Cancel"
-                        color: Theme.textPrimary
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: 86
-                    implicitHeight: 30
-                    radius: 15
-                    color: Theme.accent
-                    opacity: root.pskText.length > 0 ? 1 : 0.4
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Theme.animationFast
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Connect"
+                            color: Theme.background
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
                         }
-                    }
-
-                    HoverHandler {
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: function(event) {
-                            event.accepted = true
-                            root.submitPsk()
-                        }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Connect"
-                        color: Theme.background
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
                     }
                 }
             }
         }
 
-        Text {
+        // Empty / off state
+        Item {
             visible: !WifiService.enabled || root.networkList.length === 0
             Layout.fillWidth: true
-            Layout.preferredHeight: 96
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            text: !WifiService.enabled
-                ? "Wi-Fi is off"
-                : root.scanning
-                    ? "Scanning..."
-                    : "No networks found"
-            color: Theme.textSecondary
-            font.pixelSize: 12
+            Layout.preferredHeight: 118
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 8
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: !WifiService.enabled ? "󰤭" : (root.scanning ? "󰤨" : "󰤯")
+                    color: Theme.textMuted
+                    font.family: Theme.iconFont
+                    font.pixelSize: 28
+                    opacity: 0.7
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: !WifiService.enabled
+                        ? "Wi-Fi is off"
+                        : root.scanning
+                            ? "Scanning for nearby networks…"
+                            : "No networks found"
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                }
+            }
         }
 
+        // Grouped network list
         ListView {
             id: networkListView
-            visible: WifiService.enabled && root.networkList.length > 0
+            visible: WifiService.enabled && root.rows.length > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(contentHeight, 400)
             clip: true
-            spacing: 8
+            spacing: 6
             boundsBehavior: Flickable.StopAtBounds
-            model: root.networkList
+            model: root.rows
 
             ScrollBar.vertical: ScrollBar {
                 policy: ScrollBar.AsNeeded
             }
 
-            delegate: Rectangle {
-                id: row
-
+            delegate: Item {
+                id: itemWrap
                 required property int index
                 required property var modelData
 
                 width: networkListView.width
-                implicitHeight: 58
-                radius: 14
-                color: Theme.surface
-                border.width: 1
-                border.color: index === root.selectedRow
-                    ? Theme.borderSelected
-                    : Theme.border
+                height: modelData.type === "header" ? 26 : 60
 
-                Behavior on border.color {
-                    ColorAnimation {
-                        duration: Theme.animationFast
-                    }
-                }
-
-                HoverHandler {
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: {
-                        root.selectedRow = row.index
-                        root.primaryAction(row.modelData)
-                    }
-                }
-
-                Connections {
-                    target: row.modelData
-
-                    function onConnectionFailed(reason) {
-                        root.errorName = row.modelData.name
-                        root.errorText = "Connection failed"
-
-                        if (
-                            reason === ConnectionFailReason.NoSecrets
-                            || reason === ConnectionFailReason.WifiAuthTimeout
-                        ) {
-                            root.errorText = "Incorrect password"
-                            root.openPskPrompt(row.modelData)
-                            root.pskError = "Authentication failed — check the password"
-                        }
-                    }
-
-                    function onConnectedChanged() {
-                        if (row.modelData.connected
-                            && root.errorName === row.modelData.name) {
-
-                            root.errorName = ""
-                            root.errorText = ""
-                        }
-
-                        Qt.callLater(root.rebuild)
-                    }
-
-                    function onKnownChanged() {
-                        Qt.callLater(root.rebuild)
-                    }
-
-                    function onNameChanged() {
-                        Qt.callLater(root.rebuild)
-                    }
-                }
-
+                // Section header
                 RowLayout {
+                    visible: itemWrap.modelData.type === "header"
                     anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 14
-                    spacing: 12
+                    anchors.leftMargin: 4
+                    anchors.rightMargin: 4
+                    anchors.topMargin: itemWrap.index === 0 ? 0 : 6
+                    spacing: 6
 
-                    Row {
-                        spacing: 5
+                    Text {
+                        text: itemWrap.modelData.label || ""
+                        color: Theme.textMuted
+                        font.pixelSize: 10
+                        font.bold: true
+                        font.letterSpacing: 0.8
+                    }
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.signalGlyph(row.modelData.signalStrength)
-                            color: row.modelData.connected
-                                ? Theme.success
-                                : Theme.textPrimary
-                            font.family: Theme.iconFont
-                            font.pixelSize: 18
-                        }
+                    Text {
+                        text: itemWrap.modelData.count !== undefined ? String(itemWrap.modelData.count) : ""
+                        color: Theme.textMuted
+                        font.pixelSize: 10
+                        opacity: 0.7
+                    }
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: root.locked(row.modelData)
-                            text: "󰌾"
-                            color: Theme.iconDisabled
-                            font.family: Theme.iconFont
-                            font.pixelSize: 11
+                    Item { Layout.fillWidth: true }
+                }
+
+                // Network card
+                Rectangle {
+                    id: card
+                    visible: itemWrap.modelData.type === "net"
+                    readonly property var net: itemWrap.modelData.net || null
+                    readonly property int flatIdx: itemWrap.modelData.flatIndex !== undefined ? itemWrap.modelData.flatIndex : -1
+                    readonly property bool isSelected: flatIdx === root.selectedRow
+                    readonly property string secLabel: net ? root.securityLabel(net) : ""
+
+                    anchors.fill: parent
+                    radius: 12
+                    color: rowHover.hovered || isSelected
+                        ? Qt.rgba(Theme.surface.r + 0.04, Theme.surface.g + 0.04, Theme.surface.b + 0.04, 1)
+                        : Theme.surface
+                    border.width: 1
+                    border.color: net && root.errorName === net.name
+                        ? Theme.danger
+                        : (net && net.connected
+                            ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.45)
+                            : (isSelected ? Theme.borderSelected : Theme.border))
+
+                    Behavior on color { ColorAnimation { duration: Theme.animationFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.animationFast } }
+
+                    HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
+
+                    TapHandler {
+                        onTapped: {
+                            if (!card.net) return
+                            root.selectedRow = card.flatIdx
+                            root.primaryAction(card.net)
                         }
                     }
 
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
+                    Connections {
+                        target: card.net
 
-                        Text {
+                        function onConnectionFailed(reason) {
+                            if (!card.net) return
+                            root.errorName = card.net.name
+                            root.errorText = "Connection failed"
+
+                            if (
+                                reason === ConnectionFailReason.NoSecrets
+                                || reason === ConnectionFailReason.WifiAuthTimeout
+                            ) {
+                                root.errorText = "Incorrect password"
+                                root.openPskPrompt(card.net)
+                                root.pskError = "Authentication failed — check password"
+                            }
+                        }
+
+                        function onConnectedChanged() {
+                            if (!card.net) return
+                            if (card.net.connected && root.errorName === card.net.name) {
+                                root.errorName = ""
+                                root.errorText = ""
+                            }
+                            Qt.callLater(root.rebuild)
+                        }
+
+                        function onKnownChanged() { Qt.callLater(root.rebuild) }
+                        function onNameChanged() { Qt.callLater(root.rebuild) }
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+
+                        // Signal badge
+                        Rectangle {
+                            Layout.preferredWidth: 36
+                            Layout.preferredHeight: 36
+                            radius: 10
+                            color: card.net && card.net.connected
+                                ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.16)
+                                : Theme.buttonBackground
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: card.net ? root.signalGlyph(card.net.signalStrength) : "󰤯"
+                                color: card.net && card.net.connected ? Theme.success : Theme.textPrimary
+                                font.family: Theme.iconFont
+                                font.pixelSize: 18
+                            }
+                        }
+
+                        // SSID + status + security pill
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: row.modelData.name
-                            color: Theme.textPrimary
-                            font.pixelSize: 13
-                            font.bold: true
-                            elide: Text.ElideRight
-                        }
+                            spacing: 2
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: root.statusText(row.modelData)
-                            color: root.errorName === row.modelData.name
-                                ? Theme.danger
-                                : row.modelData.connected
-                                    ? Theme.success
-                                    : Theme.textSecondary
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-                    }
+                            Text {
+                                Layout.fillWidth: true
+                                text: card.net ? card.net.name : ""
+                                color: Theme.textPrimary
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
 
-                    Rectangle {
-                        Layout.preferredWidth: 30
-                        implicitHeight: 30
-                        radius: 15
-                        visible: row.modelData.known || row.modelData.connected
-                        color: forgetHover.hovered
-                            ? Theme.buttonHover
-                            : Theme.buttonBackground
+                            RowLayout {
+                                spacing: 6
 
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Theme.animationFast
+                                Text {
+                                    text: card.net ? root.statusText(card.net) : ""
+                                    color: card.net && root.errorName === card.net.name
+                                        ? Theme.danger
+                                        : (card.net && card.net.connected ? Theme.success : Theme.textSecondary)
+                                    font.pixelSize: 11
+                                }
+
+                                Rectangle {
+                                    visible: card.secLabel !== ""
+                                    implicitWidth: secText.implicitWidth + 10
+                                    implicitHeight: 16
+                                    radius: 8
+                                    color: Theme.buttonBackground
+
+                                    Text {
+                                        id: secText
+                                        anchors.centerIn: parent
+                                        text: (card.net && root.locked(card.net) ? "󰌾 " : "") + card.secLabel
+                                        color: Theme.textSecondary
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: 9
+                                    }
+                                }
                             }
                         }
 
-                        HoverHandler {
-                            id: forgetHover
-                            cursorShape: Qt.PointingHandCursor
-                        }
+                        // Forget button
+                        Rectangle {
+                            Layout.preferredWidth: 30
+                            Layout.preferredHeight: 30
+                            radius: 9
+                            visible: !!card.net && (card.net.known || card.net.connected)
+                            color: forgetHover.hovered
+                                ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.18)
+                                : "transparent"
 
-                        TapHandler {
-                            onTapped: function(event) {
-                                event.accepted = true
-                                row.modelData.forget()
+                            Behavior on color { ColorAnimation { duration: Theme.animationFast } }
+                            HoverHandler { id: forgetHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                onTapped: function(event) {
+                                    event.accepted = true
+                                    if (card.net)
+                                        card.net.forget()
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰆴"
+                                color: forgetHover.hovered ? Theme.danger : Theme.textMuted
+                                font.family: Theme.iconFont
+                                font.pixelSize: 14
                             }
                         }
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰆴"
-                            color: Theme.textSecondary
-                            font.family: Theme.iconFont
-                            font.pixelSize: 13
-                        }
-                    }
+                        // Action pill
+                        Rectangle {
+                            Layout.preferredWidth: Math.max(76, actionLabel.implicitWidth + 22)
+                            Layout.preferredHeight: 30
+                            radius: 9
+                            color: card.net && root.isNeutralAction(card.net)
+                                ? (actionHover.hovered ? Theme.buttonHover : Theme.buttonBackground)
+                                : Theme.accent
 
-                    Rectangle {
-                        Layout.preferredWidth: 86
-                        implicitHeight: 30
-                        radius: 15
-                        color: root.isNeutralAction(row.modelData)
-                            ? Theme.buttonBackground
-                            : Theme.accent
-
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Theme.animationFast
+                            Behavior on color { ColorAnimation { duration: Theme.animationFast } }
+                            HoverHandler { id: actionHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                onTapped: function(event) {
+                                    event.accepted = true
+                                    if (!card.net) return
+                                    root.selectedRow = card.flatIdx
+                                    root.primaryAction(card.net)
+                                }
                             }
-                        }
 
-                        HoverHandler {
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: function(event) {
-                                event.accepted = true
-                                root.selectedRow = row.index
-                                root.primaryAction(row.modelData)
+                            Text {
+                                id: actionLabel
+                                anchors.centerIn: parent
+                                text: card.net ? root.primaryLabel(card.net) : ""
+                                color: card.net && root.isNeutralAction(card.net)
+                                    ? Theme.textPrimary
+                                    : Theme.background
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
                             }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.primaryLabel(row.modelData)
-                            color: root.isNeutralAction(row.modelData)
-                                ? Theme.textPrimary
-                                : Theme.background
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
                         }
                     }
                 }

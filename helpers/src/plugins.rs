@@ -262,13 +262,28 @@ pub fn list_plugins() {
 }
 
 pub fn run_plugin(plugin_id: &str, args: &[String]) {
-    let home = env::var("HOME").unwrap_or_else(|_| ".".into());
-    let plugin_dir = PathBuf::from(&home).join(".config/quickshell/plugins").join(plugin_id);
-
-    if !plugin_dir.exists() {
-        eprintln!("Plugin '{}' not found at {:?}", plugin_id, plugin_dir);
-        std::process::exit(1);
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(dir) = env::var("FLUI_PLUGINS_DIR") {
+        candidates.push(PathBuf::from(dir).join(plugin_id));
     }
+    if let Ok(exe) = env::current_exe() {
+        if let Some(root) = exe.parent().and_then(|p| p.parent()).and_then(|p| p.parent()) {
+            candidates.push(root.join("plugins").join(plugin_id));
+        }
+    }
+    if let Ok(xdg) = env::var("XDG_CONFIG_HOME") {
+        candidates.push(PathBuf::from(xdg).join("quickshell/plugins").join(plugin_id));
+    }
+    let home = env::var("HOME").unwrap_or_else(|_| ".".into());
+    candidates.push(PathBuf::from(&home).join(".config/quickshell/plugins").join(plugin_id));
+
+    let plugin_dir = match candidates.into_iter().find(|p| p.exists()) {
+        Some(d) => d,
+        None => {
+            eprintln!("Plugin '{}' not found", plugin_id);
+            std::process::exit(1);
+        }
+    };
 
     // 1. Check if plugin.json specifies entry.backend
     let mut backend_target: Option<PathBuf> = None;
@@ -408,6 +423,22 @@ pub fn run_plugin(plugin_id: &str, args: &[String]) {
             }
         }
         Err(e) => {
+            if plugin_dir.join("Cargo.toml").exists() {
+                if let Ok(s) = Command::new("cargo")
+                    .arg("run")
+                    .arg("--release")
+                    .arg("--manifest-path")
+                    .arg(plugin_dir.join("Cargo.toml"))
+                    .arg("--")
+                    .args(args)
+                    .status()
+                {
+                    if let Some(code) = s.code() {
+                        std::process::exit(code);
+                    }
+                    return;
+                }
+            }
             eprintln!("Failed to execute plugin backend {:?}: {}", target, e);
             std::process::exit(1);
         }

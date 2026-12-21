@@ -116,9 +116,12 @@ Singleton {
 
     function _currentAddrs() {
         var out = []
+        var list = root.connectedDevices
+        if (!list)
+            return out
 
-        for (let i = 0; i < root.connectedDevices.length; ++i) {
-            let dev = root.connectedDevices[i]
+        for (let i = 0; i < list.length; ++i) {
+            let dev = list[i]
 
             if (dev && dev.address)
                 out.push(String(dev.address))
@@ -128,8 +131,12 @@ Singleton {
     }
 
     function _findDevice(addr) {
-        for (let i = 0; i < root.connectedDevices.length; ++i) {
-            let dev = root.connectedDevices[i]
+        var list = root.connectedDevices
+        if (!list)
+            return null
+
+        for (let i = 0; i < list.length; ++i) {
+            let dev = list[i]
 
             if (dev && String(dev.address) === addr)
                 return dev
@@ -155,9 +162,12 @@ Singleton {
 
     function _cacheNames() {
         var cache = root._knownNames
+        var list = root.connectedDevices
+        if (!list)
+            return
 
-        for (let i = 0; i < root.connectedDevices.length; ++i) {
-            let dev = root.connectedDevices[i]
+        for (let i = 0; i < list.length; ++i) {
+            let dev = list[i]
 
             if (dev && dev.address)
                 cache[String(dev.address)] = displayName(dev)

@@ -29,7 +29,7 @@ Singleton {
     Process {
         id: queryProcess
         command: [
-            Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
+            Quickshell.shellDir + "/scripts/flui-helper.sh",
             "brightness"
         ]
 

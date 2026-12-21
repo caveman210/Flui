@@ -19,8 +19,10 @@ Item {
     property bool showControlPill: true
     readonly property bool hasMedia: MediaService.hasPlayer
     readonly property bool hasTray: SystemTray.items && SystemTray.items.values.length > 0
-    implicitWidth: row.implicitWidth
+    implicitWidth: row.implicitWidth + Theme.sectionGap
     implicitHeight: row.implicitHeight
+    width: implicitWidth
+    height: implicitHeight
 
     RowLayout {
         id: row

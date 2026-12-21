@@ -8,12 +8,75 @@ import "../../styles"
 Item {
     id: root
     implicitWidth: 520
-    implicitHeight: 145
+    implicitHeight: MediaService.activePlayerCount > 1 ? 174 : 145
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 22
         spacing: 0
+
+        // Source switcher (only shown when 2+ active MPRIS players exist)
+        RowLayout {
+            visible: MediaService.activePlayerCount > 1
+            Layout.fillWidth: true
+            Layout.bottomMargin: 6
+            spacing: 6
+
+            Item { Layout.fillWidth: true }
+
+            Rectangle {
+                implicitWidth: switcherRow.implicitWidth + 10
+                implicitHeight: 22
+                radius: 11
+                color: Theme.surface
+
+                RowLayout {
+                    id: switcherRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        text: "‹"
+                        color: Theme.textPrimary
+                        font.pixelSize: 14
+                        font.bold: true
+                        leftPadding: 4
+                        rightPadding: 2
+
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            acceptedButtons: Qt.LeftButton
+                            onTapped: MediaService.previousPlayer()
+                        }
+                    }
+
+                    Text {
+                        text: (MediaService.playerIdentity || "Player")
+                              + " · "
+                              + (MediaService.activePlayerIndex + 1)
+                              + "/"
+                              + MediaService.activePlayerCount
+                        color: Theme.textSecondary
+                        font.pixelSize: 11
+                    }
+
+                    Text {
+                        text: "›"
+                        color: Theme.textPrimary
+                        font.pixelSize: 14
+                        font.bold: true
+                        leftPadding: 2
+                        rightPadding: 4
+
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            acceptedButtons: Qt.LeftButton
+                            onTapped: MediaService.nextPlayer()
+                        }
+                    }
+                }
+            }
+        }
 
         RowLayout {
             Layout.fillWidth: true

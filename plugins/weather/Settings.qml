@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 
-import "../../core"
 import "../../styles"
 import "."
 
@@ -9,6 +8,8 @@ import "."
 ColumnLayout {
     id: root
     spacing: 14
+
+    signal openPluginViewRequested(string pluginId)
 
     // Provider Selection Container
     Rectangle {
@@ -298,7 +299,7 @@ ColumnLayout {
                 if (root.parent && root.parent.parent && typeof root.parent.parent.showSettings !== "undefined") {
                     root.parent.parent.showSettings = false
                 }
-                IslandController.openPluginView("weather")
+                root.openPluginViewRequested("weather")
             }
         }
     }

@@ -56,10 +56,29 @@
                 description = "Whether to start Flui automatically with graphical-session.target via systemd.";
               };
             };
+
+            bluetoothTransfer = {
+              enable = lib.mkOption {
+                type = lib.types.bool;
+                default = true;
+                description = "Install Bluetooth OBEX file transfer and D-Bus agent dependencies (bluez, dbus, libnotify, python3 with dbus-python and pygobject3).";
+              };
+            };
           };
 
           config = lib.mkIf cfg.enable {
-            home.packages = [ cfg.package ];
+            home.packages = [
+              cfg.package
+            ]
+            ++ lib.optionals cfg.bluetoothTransfer.enable [
+              pkgs.bluez
+              pkgs.dbus
+              pkgs.libnotify
+              (pkgs.python3.withPackages (ps: [
+                ps.dbus-python
+                ps.pygobject3
+              ]))
+            ];
 
             systemd.user.services.flui = lib.mkIf cfg.systemd.enable {
               Unit = {

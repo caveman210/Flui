@@ -85,7 +85,7 @@ Singleton {
     Process {
         id: fetchProcess
         command: [
-            Quickshell.env("HOME") + "/.config/quickshell/helpers/target/release/flui-helper",
+            Quickshell.shellDir + "/scripts/flui-helper.sh",
             "plugins",
             "run",
             "quote"

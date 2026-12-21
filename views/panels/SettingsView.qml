@@ -181,6 +181,36 @@ FocusScope {
                 // Divider line (Bar only)
                 Rectangle { visible: IslandState.layoutIsBar; Layout.fillWidth: true; height: 1; color: Theme.border }
 
+                // 2. Bar Style: Compact vs Expanded (Bar Layout Only)
+                RowLayout {
+                    visible: IslandState.layoutIsBar
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Text { text: "󰘖"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.accent }
+                    Text { text: "Bar Style"; color: Theme.textPrimary; font.pixelSize: 13; Layout.fillWidth: true }
+
+                    Rectangle {
+                        width: 78
+                        height: 26
+                        radius: 13
+                        color: Theme.buttonBackground
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: IslandState.barCompact ? "Compact" : "Expanded"
+                            color: Theme.textPrimary
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: IslandState.barCompact = !IslandState.barCompact }
+                    }
+                }
+
+                // Divider line (Bar only)
+                Rectangle { visible: IslandState.layoutIsBar; Layout.fillWidth: true; height: 1; color: Theme.border }
+
                 // 3. Autohide Toggle (Shared across all layouts)
                 RowLayout {
                     Layout.fillWidth: true

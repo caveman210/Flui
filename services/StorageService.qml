@@ -71,7 +71,7 @@ Singleton {
     Process {
         id: lsblkProc
         command: [
-            Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
+            Quickshell.shellDir + "/scripts/flui-helper.sh",
             "storage"
         ]
 
@@ -79,9 +79,15 @@ Singleton {
             id: lsblkOut
             waitForEnd: true
             onStreamFinished: {
+                const raw = lsblkOut.text.trim()
+                if (raw.length === 0)
+                    return
                 try {
-                    root.devices = JSON.parse(lsblkOut.text.trim())
-                    root.loaded = true
+                    const parsed = JSON.parse(raw)
+                    if (Array.isArray(parsed)) {
+                        root.devices = parsed
+                        root.loaded = true
+                    }
                 } catch (e) {
                     console.warn("StorageService: error parsing flui-helper storage", e)
                 }

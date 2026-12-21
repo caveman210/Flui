@@ -74,10 +74,10 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 2
 
-                // Origin / platform ("WhatsApp / Zen Browser")
+                // Origin / platform + live call state ("WhatsApp • Incoming Voice Call")
                 Text {
                     Layout.fillWidth: true
-                    text: root.callInfo.origin
+                    text: root.callInfo.origin + (root.callInfo.state ? (" • " + root.callInfo.state) : "")
                     color: Theme.textMuted
                     font.pixelSize: 12
                     font.weight: Font.Normal

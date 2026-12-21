@@ -66,7 +66,7 @@ Singleton {
         id: scanProcess
         command: {
             var cmd = [
-                Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
+                Quickshell.shellDir + "/scripts/flui-helper.sh",
                 "wallpapers"
             ]
             var dir = (ConfigStore.wallpaperDir || "").replace("~", Quickshell.env("HOME")).trim()
@@ -78,8 +78,13 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: {
+                const raw = text.trim()
+                if (raw.length === 0)
+                    return
                 try {
-                    var items = JSON.parse(text.trim())
+                    var items = JSON.parse(raw)
+                    if (!Array.isArray(items))
+                        return
                     root.wallpapers.clear()
                     for (var i = 0; i < items.length; i++) {
                         root.wallpapers.append({
@@ -248,12 +253,12 @@ Singleton {
         var transDur = String(duration || ConfigStore.wallpaperTransitionDuration || 2)
 
         applyProcess.command = [
-            "awww",
-            "img",
+            "sh", "-c",
+            "awww img \"$1\" --transition-type \"$2\" --transition-duration \"$3\" --transition-fps 60 && mkdir -p \"$HOME/.cache/quickshell\" && ln -sfn \"$1\" \"$HOME/.cache/quickshell/current-wallpaper\"",
+            "_",
             path,
-            "--transition-type", transType,
-            "--transition-duration", transDur,
-            "--transition-fps", "60"
+            transType,
+            transDur
         ]
         applyProcess.running = true
     }

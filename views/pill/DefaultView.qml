@@ -6,6 +6,7 @@ import "../shared"
 import "../../styles"
 import "../../services"
 import "../../services/audio"
+import "../../services/notification"
 import "../../services/power"
 import "../../components/bar"
 import "../../components/sections"
@@ -83,6 +84,8 @@ Item {
         width: root.isSplitMode ? root.primaryPillWidth : parent.width
         radius: Theme.capsuleRadius
         color: Theme.background
+        border.width: NotificationService.hasHighPriority && !root.isSplitMode ? 1 : 0
+        border.color: Theme.danger
 
         // In split mode, the primary pill clips and contains media & clock
         Item {
@@ -187,6 +190,8 @@ Item {
         height: root.bubbleSize
         radius: root.bubbleSize / 2
         color: Theme.background
+        border.width: NotificationService.hasHighPriority && root.isSplitMode ? 1 : 0
+        border.color: Theme.danger
 
         HoverHandler {
             id: bubbleHoverHandler

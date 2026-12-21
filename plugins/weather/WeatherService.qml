@@ -22,7 +22,7 @@ Singleton {
     property string providerName: "Open-Meteo"
     property string currentProvider: "openmeteo"
     property string locationOverride: ""
-    property int pollIntervalMins: 5
+    property int pollIntervalMins: 20
     property string lastUpdated: ""
     property double lastUpdatedTimestamp: 0 // ms since epoch
     property string errorMessage: ""
@@ -36,10 +36,10 @@ Singleton {
     readonly property bool isStale: !loaded || (lastUpdatedTimestamp > 0 && (Date.now() - lastUpdatedTimestamp) > 3600000)
 
     readonly property var providers: [
-        { id: "openmeteo", name: "Open-Meteo", desc: "Fast & realtime", icon: "󱘖" },
+        { id: "openmeteo", name: "Open-Meteo", desc: "Fast & realtime", icon: "󰖑" },
         { id: "wttr", name: "wttr.in", desc: "Lightweight", icon: "󰖐" },
         { id: "metno", name: "MET Norway", desc: "yr.no forecast", icon: "󰼳" },
-        { id: "aggregator", name: "Aggregator", desc: "Consensus", icon: "󰖑" }
+        { id: "aggregator", name: "Aggregator", desc: "Consensus", icon: "󱘖" }
     ]
 
     function setProvider(providerId) {
@@ -120,7 +120,7 @@ Singleton {
         var prov = root.currentProvider || "openmeteo"
         var loc = root.locationOverride ? root.locationOverride.trim() : ""
         fetchProc.command = [
-            Quickshell.env("HOME") + "/.config/quickshell/helpers/target/release/flui-helper",
+            Quickshell.shellDir + "/scripts/flui-helper.sh",
             "plugins",
             "run",
             "weather",

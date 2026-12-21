@@ -115,10 +115,24 @@ Rectangle {
     bottomLeftRadius: Theme.capsuleRadius
     bottomRightRadius: Theme.capsuleRadius
     color: (barLayout || (viewHost.currentItem && viewHost.currentItem.isSplitMode)) ? "transparent" : Theme.background
+    readonly property real maxBarWidth: parent ? Math.max(0, parent.width - (IslandState.barFloating ? 2 * Theme.barSideMargin : 0)) : 0
+    readonly property real compactBarWidth: IslandState.isCompactBar && barView
+        ? Math.min(maxBarWidth, Math.max(barView.compactWidth, 220))
+        : maxBarWidth
+    readonly property real activeBarWidth: IslandState.isCompactBar
+        ? Math.min(maxBarWidth, Math.max(
+            compactBarWidth,
+            panelOpen ? panelWidth + 2 * panelDockGap : 0,
+            trayOpen ? trayWidth + 2 * panelDockGap : 0,
+            callOpen ? callWidth + 2 * panelDockGap : 0,
+            osdOpen ? osdWidth + 2 * panelDockGap : 0
+        ))
+        : maxBarWidth
+
     width: implicitWidth
     height: implicitHeight
     implicitWidth: barLayout
-        ? (parent ? Math.max(0, parent.width - (IslandState.barFloating ? 2 * Theme.barSideMargin : 0)) : 0)
+        ? activeBarWidth
         : viewHost.implicitWidth
     implicitHeight: barLayout
         ? Theme.barHeight + Math.max(
@@ -158,10 +172,11 @@ Rectangle {
         height: Theme.barHeight
         // Outer corners match the flow-corner fillets; inner corners
         // take the capsule radius when floating, flat when attached.
-        topLeftRadius: !IslandState.barFloating ? 0 : (root.bottomDock ? Theme.capsuleRadius : Theme.radiusLarge)
-        topRightRadius: !IslandState.barFloating ? 0 : (root.bottomDock ? Theme.capsuleRadius : Theme.radiusLarge)
-        bottomLeftRadius: !IslandState.barFloating ? 0 : (root.bottomDock ? Theme.radiusLarge : Theme.capsuleRadius)
-        bottomRightRadius: !IslandState.barFloating ? 0 : (root.bottomDock ? Theme.radiusLarge : Theme.capsuleRadius)
+        // Compact bar always uses full pill capsuleRadius when floating.
+        topLeftRadius: !IslandState.barFloating ? 0 : (IslandState.isCompactBar ? Theme.capsuleRadius : (root.bottomDock ? Theme.capsuleRadius : Theme.radiusLarge))
+        topRightRadius: !IslandState.barFloating ? 0 : (IslandState.isCompactBar ? Theme.capsuleRadius : (root.bottomDock ? Theme.capsuleRadius : Theme.radiusLarge))
+        bottomLeftRadius: !IslandState.barFloating ? 0 : (IslandState.isCompactBar ? Theme.capsuleRadius : (root.bottomDock ? Theme.radiusLarge : Theme.capsuleRadius))
+        bottomRightRadius: !IslandState.barFloating ? 0 : (IslandState.isCompactBar ? Theme.capsuleRadius : (root.bottomDock ? Theme.radiusLarge : Theme.capsuleRadius))
         color: Theme.background
     }
 

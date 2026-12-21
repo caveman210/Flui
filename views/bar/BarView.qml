@@ -19,13 +19,16 @@ Item {
 
     implicitHeight: Theme.barHeight
 
+    readonly property bool compact: IslandState.isCompactBar
+    readonly property real compactContentWidth: leftArea.implicitWidth + 16 + centerSection.implicitWidth + 16 + rightSection.implicitWidth
+    readonly property real compactWidth: compactContentWidth + 40
+
     readonly property real weatherCenterX: leftArea.x + infoSlotContainer.x + infoSlotContainer.width / 2
 
     // Bar's left area: Notification bell, Plugin system (bar.info), and Media player
     RowLayout {
         id: leftArea
-        anchors.left: parent.left
-        anchors.leftMargin: 20
+        x: root.compact ? Math.max(20, (root.width - root.compactContentWidth) / 2) : 20
         anchors.verticalCenter: parent.verticalCenter
         spacing: 16
 
@@ -46,6 +49,7 @@ Item {
                 id: barHarness
                 totalWidth: 320
                 isBar: true
+                isCompactBar: root.compact
             }
 
             ExtensionSlot {
@@ -117,9 +121,12 @@ Item {
     // Center Section: Clock — clicking drops the Calendar
     Item {
         id: centerSection
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        x: root.compact ? (leftArea.x + leftArea.width + 16) : ((root.width - width) / 2)
         implicitWidth: centerRow.implicitWidth + 24
         implicitHeight: Theme.barHeight
+        width: implicitWidth
+        height: implicitHeight
 
         Rectangle {
             anchors.fill: parent
@@ -178,8 +185,7 @@ Item {
         id: rightSection
         showStatusChip: false
         showControlPill: true
-        anchors.right: parent.right
-        anchors.rightMargin: 20
+        x: root.compact ? (centerSection.x + centerSection.width + 16) : (root.width - width - 20)
         anchors.verticalCenter: parent.verticalCenter
     }
 }

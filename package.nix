@@ -7,12 +7,22 @@
   matugen,
   imagemagick,
   cava,
+  bluez,
+  dbus,
+  libnotify,
+  python3,
   bash,
   coreutils,
   findutils,
   gnugrep,
 }:
 
+let
+  pythonEnv = python3.withPackages (ps: [
+    ps.dbus-python
+    ps.pygobject3
+  ]);
+in
 rustPlatform.buildRustPackage {
   pname = "flui";
   version = "0.1.0";
@@ -89,6 +99,10 @@ rustPlatform.buildRustPackage {
           matugen
           imagemagick
           cava
+          bluez
+          dbus
+          libnotify
+          pythonEnv
           bash
           coreutils
           findutils

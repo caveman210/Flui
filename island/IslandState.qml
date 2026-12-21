@@ -60,6 +60,16 @@ Singleton {
     // Bar style: floating (margin around bar, rounded corners) or attached
     // (flush against screen edge, full width).
     property bool barFloating: true
+    property bool barCompact: ConfigStore.barCompact
+
+    onBarCompactChanged: {
+        if (ConfigStore.barCompact !== barCompact) {
+            ConfigStore.barCompact = barCompact
+            ConfigStore.save()
+        }
+    }
+
+    readonly property bool isCompactBar: layoutIsBar && barCompact
 
     // Effective docking edge: the user's placement preference where the
     // current layout supports it. Only the bar docks to the bottom edge

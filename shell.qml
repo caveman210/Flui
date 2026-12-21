@@ -19,6 +19,8 @@ ShellRoot {
     OsdWindow {}
     EdgeTriggerWindow {}
     FirstRunWindow {}
+    PolkitWindow {}
+    FilePickerWindow {}
 
     // Singletons are lazy; referencing them here instantiates them at
     // startup. NotificationService must exist immediately so its

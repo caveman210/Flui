@@ -236,21 +236,29 @@ Singleton {
     Process {
         id: scannerProc
         command: [
-            Quickshell.env("FLUI_HELPER") || (Quickshell.shellDir + "/helpers/target/release/flui-helper"),
+            Quickshell.shellDir + "/scripts/flui-helper.sh",
             "plugins",
             Quickshell.shellDir + "/plugins"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.loading = false
+                const out = text.trim()
+                if (out.length === 0)
+                    return
                 try {
-                    var raw = JSON.parse(text.trim())
+                    var raw = JSON.parse(out)
                     root.plugins = Array.isArray(raw) ? raw : []
                     root.rebuildSlotRegistry()
                 } catch (e) {
                     console.warn("PluginService: failed to parse plugins output", e)
                 }
             }
+        }
+        onExited: function(exitCode) {
+            root.loading = false
+            if (exitCode !== 0)
+                console.warn("PluginService: plugin scanner exited with code", exitCode)
         }
     }
 

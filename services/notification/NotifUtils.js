@@ -88,12 +88,23 @@ function groupTitle(rec) {
 }
 
 function looksLikeCall(rec) {
+    if (rec.hints && /^call(\.|$)/i.test(String(rec.hints.category || "")))
+        return true
+
+    if (rec.actions && rec.actions.length) {
+        for (var i = 0; i < rec.actions.length; i++) {
+            var lbl = String((rec.actions[i] && rec.actions[i].text) || "")
+            if (/\b(answer|accept|decline|reject|hang\s*up)\b/i.test(lbl))
+                return true
+        }
+    }
+
     var combined = String(rec.summary || "") + " " + String(rec.body || "")
 
-    if (!/\b(call|calling)\b/i.test(combined))
+    if (!/\b(call|calling|ringing)\b/i.test(combined))
         return false
 
-    if (/\b(incoming|missed|outgoing|declined|voice|video)\b/i.test(combined))
+    if (/\b(incoming|missed|outgoing|declined|ended|ongoing|active|ringing|voice|video|audio)\b/i.test(combined))
         return true
 
     return String(rec.urgency || "") === "critical"
@@ -209,9 +220,27 @@ function parseCallInfo(rec) {
     if (!caller || (/call/i.test(caller) && caller.length < 5))
         caller = summary || "Unknown Caller"
 
+    var combined = summary + " " + body
+    var state = "Incoming Call"
+    if (/\bmissed\b/i.test(combined))
+        state = "Missed Call"
+    else if (/\b(declined|rejected)\b/i.test(combined))
+        state = "Declined"
+    else if (/\bended\b/i.test(combined))
+        state = "Call Ended"
+    else if (/\boutgoing\b/i.test(combined))
+        state = "Outgoing Call"
+    else if (/\b(ringing|calling)\b/i.test(combined))
+        state = "Ringing..."
+    else if (/\bvideo\b/i.test(combined))
+        state = "Incoming Video Call"
+    else if (/\b(voice|audio)\b/i.test(combined))
+        state = "Incoming Voice Call"
+
     return {
         caller: caller,
         origin: origin,
+        state: state,
         app: app,
         desktopEntry: desktop
     }

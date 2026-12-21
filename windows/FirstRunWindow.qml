@@ -289,14 +289,19 @@ FloatingWindow {
                         TextInput {
                             id: dirInput
                             Layout.fillWidth: true
-                            text: root.customPath || (Quickshell.env("HOME") + "/Pictures/Wallpapers")
                             color: Theme.textPrimary
                             font.pixelSize: 12
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true
+                            Component.onCompleted: {
+                                text = root.customPath || (Quickshell.env("HOME") + "/Pictures/Wallpapers")
+                            }
                             onTextChanged: {
-                                root.customPath = text.trim()
-                                root.verifyCustomPath(text.trim())
+                                const trimmed = text.trim()
+                                if (root.customPath !== trimmed) {
+                                    root.customPath = trimmed
+                                    root.verifyCustomPath(trimmed)
+                                }
                             }
                         }
                     }
