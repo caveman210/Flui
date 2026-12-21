@@ -1,8 +1,26 @@
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::process::Command;
+use std::thread;
 use serde::{Deserialize, Serialize};
+
+fn fetch_json(url: &str, timeout_secs: u64, user_agent: &str) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let out = Command::new("curl")
+        .args([
+            "-fsSL",
+            "--max-time",
+            &timeout_secs.to_string(),
+            "-A",
+            user_agent,
+            url,
+        ])
+        .output()?;
+    if !out.status.success() {
+        return Err(format!("curl failed for {}", url).into());
+    }
+    Ok(serde_json::from_slice(&out.stdout)?)
+}
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct WeatherData {
@@ -25,8 +43,7 @@ pub struct WeatherData {
     pub updated: String,
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() {
+fn main() {
     let args: Vec<String> = env::args().collect();
     let provider = if args.len() > 1 && !args[1].trim().is_empty() {
         Some(args[1].clone())
@@ -38,20 +55,20 @@ async fn main() {
     } else {
         None
     };
-    run(provider, location).await;
+    run(provider, location);
 }
 
-pub async fn run(provider_opt: Option<String>, location_opt: Option<String>) {
+pub fn run(provider_opt: Option<String>, location_opt: Option<String>) {
     let provider = provider_opt.unwrap_or_else(|| "aggregator".to_string());
     let location = location_opt.unwrap_or_default();
     let cache_dir = get_cache_dir();
     let cache_file = cache_dir.join("weather.json");
 
     let result = match provider.as_str() {
-        "wttr" => fetch_wttr(&location).await,
-        "openmeteo" | "open-meteo" => fetch_openmeteo(&location).await,
-        "metno" => fetch_metno(&location).await,
-        _ => fetch_aggregator(&location).await,
+        "wttr" => fetch_wttr(&location),
+        "openmeteo" | "open-meteo" => fetch_openmeteo(&location),
+        "metno" => fetch_metno(&location),
+        _ => fetch_aggregator(&location),
     };
 
     match result {
@@ -72,21 +89,15 @@ pub async fn run(provider_opt: Option<String>, location_opt: Option<String>) {
     }
 }
 
-async fn fetch_wttr(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
+fn fetch_wttr(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
     let (url, fallback_city) = if location.trim().is_empty() {
-        let (lat, lon, city) = resolve_coordinates("").await?;
+        let (lat, lon, city) = resolve_coordinates("")?;
         (format!("https://wttr.in/{:.4},{:.4}?format=j1", lat, lon), city)
     } else {
         (format!("https://wttr.in/{}?format=j1", location.trim()), location.trim().to_string())
     };
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(4))
-        .user_agent("flui-shell/1.0")
-        .build()?;
-
-    let resp = client.get(&url).send().await?;
-    let v: serde_json::Value = resp.json().await?;
+    let v = fetch_json(&url, 4, "flui-shell/1.0")?;
 
     let current = v.get("current_condition").and_then(|c| c.get(0)).ok_or("no current")?;
     let temp_c = current.get("temp_C").and_then(|t| t.as_str()).unwrap_or("0");
@@ -139,20 +150,14 @@ async fn fetch_wttr(location: &str) -> Result<WeatherData, Box<dyn std::error::E
     })
 }
 
-async fn fetch_openmeteo(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
-    let (lat, lon, city) = resolve_coordinates(location).await?;
+fn fetch_openmeteo(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
+    let (lat, lon, city) = resolve_coordinates(location)?;
     let url = format!(
         "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,pressure_msl,wind_speed_10m,is_day,uv_index&daily=temperature_2m_max,temperature_2m_min,uv_index_max&timezone=auto",
         lat, lon
     );
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(4))
-        .user_agent("flui-shell/1.0")
-        .build()?;
-
-    let resp = client.get(&url).send().await?;
-    let v: serde_json::Value = resp.json().await?;
+    let v = fetch_json(&url, 4, "flui-shell/1.0")?;
 
     let curr = v.get("current").ok_or("no current")?;
     let temp_val = curr.get("temperature_2m").and_then(|t| t.as_f64()).unwrap_or(0.0).round() as i32;
@@ -195,20 +200,14 @@ async fn fetch_openmeteo(location: &str) -> Result<WeatherData, Box<dyn std::err
     })
 }
 
-async fn fetch_metno(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
-    let (lat, lon, city) = resolve_coordinates(location).await?;
+fn fetch_metno(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
+    let (lat, lon, city) = resolve_coordinates(location)?;
     let url = format!(
         "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={:.4}&lon={:.4}",
         lat, lon
     );
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(4))
-        .user_agent("flui-shell/1.0 github.com/user/flui")
-        .build()?;
-
-    let resp = client.get(&url).send().await?;
-    let v: serde_json::Value = resp.json().await?;
+    let v = fetch_json(&url, 4, "flui-shell/1.0 github.com/user/flui")?;
 
     let timeseries = v.get("properties")
         .and_then(|p| p.get("timeseries"))
@@ -242,45 +241,45 @@ async fn fetch_metno(location: &str) -> Result<WeatherData, Box<dyn std::error::
     })
 }
 
-async fn fetch_aggregator(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
-    let om_fut = fetch_openmeteo(location);
-    let wttr_fut = fetch_wttr(location);
+fn fetch_aggregator(location: &str) -> Result<WeatherData, Box<dyn std::error::Error>> {
+    let (om_res, wttr_res) = thread::scope(|s| {
+        let om_h = s.spawn(|| fetch_openmeteo(location).ok());
+        let wt_h = s.spawn(|| fetch_wttr(location).ok());
+        (
+            om_h.join().unwrap_or(None),
+            wt_h.join().unwrap_or(None),
+        )
+    });
 
-    let (om_res, wttr_res) = tokio::join!(om_fut, wttr_fut);
+    match (om_res, wttr_res) {
+        (Some(om), Some(wt)) => {
+            let om_t = om.temp.trim_end_matches("°C").parse::<f64>().unwrap_or(0.0);
+            let wt_t = wt.temp.trim_end_matches("°C").parse::<f64>().unwrap_or(0.0);
+            let avg = ((om_t + wt_t) / 2.0).round() as i32;
 
-    if let (Ok(om), Ok(wt)) = (om_res, wttr_res) {
-        let om_t = om.temp.trim_end_matches("°C").parse::<f64>().unwrap_or(0.0);
-        let wt_t = wt.temp.trim_end_matches("°C").parse::<f64>().unwrap_or(0.0);
-        let avg = ((om_t + wt_t) / 2.0).round() as i32;
-
-        return Ok(WeatherData {
-            success: true,
-            temp: format!("{}°C", avg),
-            feels_like: om.feels_like,
-            temp_high: om.temp_high,
-            temp_low: om.temp_low,
-            pressure: om.pressure,
-            uv_index: om.uv_index,
-            precip: om.precip,
-            humidity: om.humidity,
-            wind: om.wind,
-            condition: om.condition,
-            icon: om.icon,
-            city: if !om.city.is_empty() { om.city } else { wt.city },
-            provider_name: "Aggregator (Consensus)".to_string(),
-            provider: "aggregator".to_string(),
-            updated: current_time_str(),
-        });
+            Ok(WeatherData {
+                success: true,
+                temp: format!("{}°C", avg),
+                feels_like: om.feels_like,
+                temp_high: om.temp_high,
+                temp_low: om.temp_low,
+                pressure: om.pressure,
+                uv_index: om.uv_index,
+                precip: om.precip,
+                humidity: om.humidity,
+                wind: om.wind,
+                condition: om.condition,
+                icon: om.icon,
+                city: if !om.city.is_empty() { om.city } else { wt.city },
+                provider_name: "Aggregator (Consensus)".to_string(),
+                provider: "aggregator".to_string(),
+                updated: current_time_str(),
+            })
+        }
+        (Some(om), None) => Ok(om),
+        (None, Some(wt)) => Ok(wt),
+        (None, None) => Err("Aggregator failed".into()),
     }
-
-    if let Ok(om) = fetch_openmeteo(location).await {
-        return Ok(om);
-    }
-    if let Ok(wt) = fetch_wttr(location).await {
-        return Ok(wt);
-    }
-
-    Err("Aggregator failed".into())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -316,8 +315,8 @@ fn unix_now() -> i64 {
     now as i64
 }
 
-async fn geo_from_ipinfo(client: &reqwest::Client) -> Option<GeoCandidate> {
-    let v: serde_json::Value = client.get("https://ipinfo.io/json").send().await.ok()?.json().await.ok()?;
+fn geo_from_ipinfo() -> Option<GeoCandidate> {
+    let v = fetch_json("https://ipinfo.io/json", 3, "flui-shell/1.0").ok()?;
     let loc = v.get("loc")?.as_str()?;
     let mut parts = loc.split(',');
     let lat: f64 = parts.next()?.trim().parse().ok()?;
@@ -327,8 +326,8 @@ async fn geo_from_ipinfo(client: &reqwest::Client) -> Option<GeoCandidate> {
     Some(GeoCandidate { lat, lon, city, priority: 5 })
 }
 
-async fn geo_from_ipwho(client: &reqwest::Client) -> Option<GeoCandidate> {
-    let v: serde_json::Value = client.get("https://ipwho.is/").send().await.ok()?.json().await.ok()?;
+fn geo_from_ipwho() -> Option<GeoCandidate> {
+    let v = fetch_json("https://ipwho.is/", 3, "flui-shell/1.0").ok()?;
     if v.get("success").and_then(|s| s.as_bool()) == Some(false) { return None; }
     let lat = v.get("latitude")?.as_f64()?;
     let lon = v.get("longitude")?.as_f64()?;
@@ -337,10 +336,8 @@ async fn geo_from_ipwho(client: &reqwest::Client) -> Option<GeoCandidate> {
     Some(GeoCandidate { lat, lon, city, priority: 4 })
 }
 
-async fn geo_from_ipapi(client: &reqwest::Client) -> Option<GeoCandidate> {
-    let v: serde_json::Value = client
-        .get("http://ip-api.com/json/?fields=status,city,lat,lon")
-        .send().await.ok()?.json().await.ok()?;
+fn geo_from_ipapi() -> Option<GeoCandidate> {
+    let v = fetch_json("http://ip-api.com/json/?fields=status,city,lat,lon", 3, "flui-shell/1.0").ok()?;
     if v.get("status").and_then(|s| s.as_str()) != Some("success") { return None; }
     let lat = v.get("lat")?.as_f64()?;
     let lon = v.get("lon")?.as_f64()?;
@@ -349,10 +346,8 @@ async fn geo_from_ipapi(client: &reqwest::Client) -> Option<GeoCandidate> {
     Some(GeoCandidate { lat, lon, city, priority: 3 })
 }
 
-async fn geo_from_geojs(client: &reqwest::Client) -> Option<GeoCandidate> {
-    let v: serde_json::Value = client
-        .get("https://get.geojs.io/v1/ip/geo.json")
-        .send().await.ok()?.json().await.ok()?;
+fn geo_from_geojs() -> Option<GeoCandidate> {
+    let v = fetch_json("https://get.geojs.io/v1/ip/geo.json", 3, "flui-shell/1.0").ok()?;
     let lat: f64 = v.get("latitude")?.as_str()?.parse().ok()?;
     let lon: f64 = v.get("longitude")?.as_str()?.parse().ok()?;
     let city = v.get("city").and_then(|c| c.as_str()).unwrap_or("").to_string();
@@ -360,10 +355,8 @@ async fn geo_from_geojs(client: &reqwest::Client) -> Option<GeoCandidate> {
     Some(GeoCandidate { lat, lon, city, priority: 2 })
 }
 
-async fn geo_from_wttr(client: &reqwest::Client) -> Option<GeoCandidate> {
-    let v: serde_json::Value = client
-        .get("https://wttr.in/?format=j1")
-        .send().await.ok()?.json().await.ok()?;
+fn geo_from_wttr() -> Option<GeoCandidate> {
+    let v = fetch_json("https://wttr.in/?format=j1", 3, "flui-shell/1.0").ok()?;
     let area = v.get("nearest_area")?.get(0)?;
     let lat: f64 = area.get("latitude")?.as_str()?.parse().ok()?;
     let lon: f64 = area.get("longitude")?.as_str()?.parse().ok()?;
@@ -427,18 +420,15 @@ fn compute_geo_consensus(candidates: Vec<GeoCandidate>) -> Option<(f64, f64, Str
     Some((avg_lat, avg_lon, city))
 }
 
-async fn resolve_coordinates(location: &str) -> Result<(f64, f64, String), Box<dyn std::error::Error>> {
+fn resolve_coordinates(location: &str) -> Result<(f64, f64, String), Box<dyn std::error::Error>> {
     if !location.trim().is_empty() {
         let url = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1", location.trim());
-        let client = reqwest::Client::builder().timeout(Duration::from_secs(3)).build()?;
-        if let Ok(resp) = client.get(&url).send().await {
-            if let Ok(v) = resp.json::<serde_json::Value>().await {
-                if let Some(r) = v.get("results").and_then(|a| a.get(0)) {
-                    let lat = r.get("latitude").and_then(|l| l.as_f64()).unwrap_or(0.0);
-                    let lon = r.get("longitude").and_then(|l| l.as_f64()).unwrap_or(0.0);
-                    let name = r.get("name").and_then(|n| n.as_str()).unwrap_or(location).to_string();
-                    return Ok((lat, lon, name));
-                }
+        if let Ok(v) = fetch_json(&url, 3, "flui-shell/1.0") {
+            if let Some(r) = v.get("results").and_then(|a| a.get(0)) {
+                let lat = r.get("latitude").and_then(|l| l.as_f64()).unwrap_or(0.0);
+                let lon = r.get("longitude").and_then(|l| l.as_f64()).unwrap_or(0.0);
+                let name = r.get("name").and_then(|n| n.as_str()).unwrap_or(location).to_string();
+                return Ok((lat, lon, name));
             }
         }
     }
@@ -451,23 +441,25 @@ async fn resolve_coordinates(location: &str) -> Result<(f64, f64, String), Box<d
         .and_then(|s| serde_json::from_str(&s).ok());
 
     if let Some(ref c) = cached {
-        if now - c.timestamp < 900 && !(c.lat == 0.0 && c.lon == 0.0) {
+        if now - c.timestamp < 1800 && !(c.lat == 0.0 && c.lon == 0.0) {
             return Ok((c.lat, c.lon, c.city.clone()));
         }
     }
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(3))
-        .user_agent("flui-shell/1.0")
-        .build()?;
-
-    let (r_ipinfo, r_ipwho, r_ipapi, r_geojs, r_wttr) = tokio::join!(
-        geo_from_ipinfo(&client),
-        geo_from_ipwho(&client),
-        geo_from_ipapi(&client),
-        geo_from_geojs(&client),
-        geo_from_wttr(&client),
-    );
+    let (r_ipinfo, r_ipwho, r_ipapi, r_geojs, r_wttr) = thread::scope(|s| {
+        let h1 = s.spawn(geo_from_ipinfo);
+        let h2 = s.spawn(geo_from_ipwho);
+        let h3 = s.spawn(geo_from_ipapi);
+        let h4 = s.spawn(geo_from_geojs);
+        let h5 = s.spawn(geo_from_wttr);
+        (
+            h1.join().unwrap_or(None),
+            h2.join().unwrap_or(None),
+            h3.join().unwrap_or(None),
+            h4.join().unwrap_or(None),
+            h5.join().unwrap_or(None),
+        )
+    });
 
     let candidates: Vec<GeoCandidate> = [r_ipinfo, r_ipwho, r_ipapi, r_geojs, r_wttr]
         .into_iter()

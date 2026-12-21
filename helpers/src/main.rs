@@ -22,8 +22,7 @@ fn print_usage() {
     println!("  flui-helper battery");
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() {
+fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
         print_usage();

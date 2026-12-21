@@ -22,7 +22,7 @@ Singleton {
     property string providerName: "Open-Meteo"
     property string currentProvider: "openmeteo"
     property string locationOverride: ""
-    property int pollIntervalMins: 20
+    property int pollIntervalMins: 30
     property string lastUpdated: ""
     property double lastUpdatedTimestamp: 0 // ms since epoch
     property string errorMessage: ""

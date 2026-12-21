@@ -15,6 +15,7 @@
   coreutils,
   findutils,
   gnugrep,
+  curl,
 }:
 
 let
@@ -22,6 +23,33 @@ let
     ps.dbus-python
     ps.pygobject3
   ]);
+
+  mkPluginBin =
+    { name, dir }:
+    rustPlatform.buildRustPackage {
+      pname = "flui-plugin-${name}";
+      version = "0.1.0";
+      src = lib.cleanSourceWith {
+        src = dir;
+        filter =
+          path: type:
+          let
+            base = baseNameOf path;
+          in
+          base != "target" && base != "bin";
+      };
+      cargoLock.lockFile = dir + "/Cargo.lock";
+    };
+
+  weatherPlugin = mkPluginBin {
+    name = "weather";
+    dir = ./plugins/weather;
+  };
+
+  quotePlugin = mkPluginBin {
+    name = "quote";
+    dir = ./plugins/quote;
+  };
 in
 rustPlatform.buildRustPackage {
   pname = "flui";
@@ -40,6 +68,7 @@ rustPlatform.buildRustPackage {
       && base != "flake.lock"
       && base != "package.nix"
       && base != "result"
+      && base != "target"
       && relPath != "assets/screenshots"
       && relPath != "docs"
       && relPath != "README.md";
@@ -53,7 +82,12 @@ rustPlatform.buildRustPackage {
   postInstall = ''
     mkdir -p "$out/share/flui" "$out/bin"
     cp -r ../* "$out/share/flui/"
-    rm -rf "$out/share/flui/helpers/target"
+    chmod -R u+w "$out/share/flui"
+    rm -rf "$out/share/flui/helpers/target" "$out/share/flui/plugins"/*/target
+
+    mkdir -p "$out/share/flui/plugins/weather/bin" "$out/share/flui/plugins/quote/bin"
+    cp -f "${weatherPlugin}/bin/weather" "$out/share/flui/plugins/weather/bin/weather"
+    cp -f "${quotePlugin}/bin/quote" "$out/share/flui/plugins/quote/bin/quote"
 
     # Move compiled Rust helper binary into package bin
     # (Cargo already placed flui-helper in $out/bin/)
@@ -115,6 +149,7 @@ rustPlatform.buildRustPackage {
           coreutils
           findutils
           gnugrep
+          curl
         ]
       }:"$out/bin"
   '';

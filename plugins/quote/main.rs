@@ -1,7 +1,8 @@
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -17,12 +18,11 @@ struct HistoryEntry {
     timestamp: u64,
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() {
-    run().await;
+fn main() {
+    run();
 }
 
-pub async fn run() {
+pub fn run() {
     let cache_dir = get_cache_dir();
     let cache_file = cache_dir.join("quote.json");
     let history_file = cache_dir.join("quote_history.json");
@@ -44,17 +44,6 @@ pub async fn run() {
         Vec::new()
     };
 
-    let client = match reqwest::Client::builder()
-        .timeout(Duration::from_secs(4))
-        .user_agent("flui-shell/1.0 (Linux x86_64)")
-        .build() {
-        Ok(c) => c,
-        Err(_) => {
-            print_cached_or_fallback(&cache_file);
-            return;
-        }
-    };
-
     // Rotating providers pool: 0 = DummyJSON, 1 = FavQs, 2 = ZenQuotes
     let start_idx = (now_ts % 3) as usize;
     let order = [start_idx % 3, (start_idx + 1) % 3, (start_idx + 2) % 3];
@@ -64,9 +53,9 @@ pub async fn run() {
     for &provider_id in &order {
         for _ in 0..2 {
             let res = match provider_id {
-                0 => fetch_dummyjson(&client).await,
-                1 => fetch_favqs(&client).await,
-                _ => fetch_zenquotes(&client).await,
+                0 => fetch_dummyjson(),
+                1 => fetch_favqs(),
+                _ => fetch_zenquotes(),
             };
 
             if let Ok(cand) = res {
@@ -102,6 +91,23 @@ pub async fn run() {
     print_cached_or_fallback(&cache_file);
 }
 
+fn fetch_json(url: &str) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let out = Command::new("curl")
+        .args([
+            "-fsSL",
+            "--max-time",
+            "4",
+            "-A",
+            "flui-shell/1.0 (Linux x86_64)",
+            url,
+        ])
+        .output()?;
+    if !out.status.success() {
+        return Err(format!("curl failed for {}", url).into());
+    }
+    Ok(serde_json::from_slice(&out.stdout)?)
+}
+
 fn print_cached_or_fallback(cache_file: &PathBuf) {
     if let Ok(cached) = fs::read_to_string(cache_file) {
         println!("{}", cached);
@@ -110,9 +116,8 @@ fn print_cached_or_fallback(cache_file: &PathBuf) {
     }
 }
 
-async fn fetch_dummyjson(client: &reqwest::Client) -> Result<QuoteData, Box<dyn std::error::Error>> {
-    let resp = client.get("https://dummyjson.com/quotes/random").send().await?;
-    let item: serde_json::Value = resp.json().await?;
+fn fetch_dummyjson() -> Result<QuoteData, Box<dyn std::error::Error>> {
+    let item = fetch_json("https://dummyjson.com/quotes/random")?;
     let q = item.get("quote").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
     let a = item.get("author").and_then(|v| v.as_str()).unwrap_or("Anonymous").trim().to_string();
     if !q.is_empty() {
@@ -121,9 +126,8 @@ async fn fetch_dummyjson(client: &reqwest::Client) -> Result<QuoteData, Box<dyn 
     Err("dummyjson failed".into())
 }
 
-async fn fetch_favqs(client: &reqwest::Client) -> Result<QuoteData, Box<dyn std::error::Error>> {
-    let resp = client.get("https://favqs.com/api/qotd").send().await?;
-    let root: serde_json::Value = resp.json().await?;
+fn fetch_favqs() -> Result<QuoteData, Box<dyn std::error::Error>> {
+    let root = fetch_json("https://favqs.com/api/qotd")?;
     if let Some(item) = root.get("quote") {
         let q = item.get("body").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
         let a = item.get("author").and_then(|v| v.as_str()).unwrap_or("Anonymous").trim().to_string();
@@ -134,10 +138,9 @@ async fn fetch_favqs(client: &reqwest::Client) -> Result<QuoteData, Box<dyn std:
     Err("favqs failed".into())
 }
 
-async fn fetch_zenquotes(client: &reqwest::Client) -> Result<QuoteData, Box<dyn std::error::Error>> {
-    let resp = client.get("https://zenquotes.io/api/random").send().await?;
-    let items: Vec<serde_json::Value> = resp.json().await?;
-    if let Some(item) = items.first() {
+fn fetch_zenquotes() -> Result<QuoteData, Box<dyn std::error::Error>> {
+    let items = fetch_json("https://zenquotes.io/api/random")?;
+    if let Some(item) = items.as_array().and_then(|a| a.first()) {
         let q = item.get("q").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
         let a = item.get("a").and_then(|v| v.as_str()).unwrap_or("Anonymous").trim().to_string();
         if !q.is_empty() && !q.contains("Too many requests") {
