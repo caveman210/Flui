@@ -61,7 +61,7 @@
               enable = lib.mkOption {
                 type = lib.types.bool;
                 default = true;
-                description = "Install Bluetooth OBEX file transfer and D-Bus agent dependencies (bluez, dbus, libnotify, python3 with dbus-python and pygobject3).";
+                description = "Install Bluetooth OBEX file transfer and D-Bus agent dependencies (bluez, dbus, libnotify). Python with dbus-python and pygobject3 is already wrapped into the flui package PATH.";
               };
             };
           };
@@ -74,10 +74,6 @@
               pkgs.bluez
               pkgs.dbus
               pkgs.libnotify
-              (pkgs.python3.withPackages (ps: [
-                ps.dbus-python
-                ps.pygobject3
-              ]))
             ];
 
             systemd.user.services.flui = lib.mkIf cfg.systemd.enable {
