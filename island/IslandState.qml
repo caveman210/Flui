@@ -41,21 +41,27 @@ Singleton {
     readonly property int layoutPill: 0
     readonly property int layoutNotch: 1
     readonly property int layoutBar: 2
+    readonly property int layoutClusteredBar: 3
 
     // Pill is the default layout (persisted across sessions)
     property int layout: ConfigStore.layout
+
+    property int preferredBarLayout: layout === layoutClusteredBar ? layoutClusteredBar : layoutBar
 
     onLayoutChanged: {
         trayItemMenu = null
         trayOverflowOpen = false
         trayDropdownOpen = false
+        if (layout === layoutBar || layout === layoutClusteredBar)
+            preferredBarLayout = layout
         if (ConfigStore.layout !== layout) {
             ConfigStore.layout = layout
             ConfigStore.save()
         }
     }
 
-    readonly property bool layoutIsBar: layout === layoutBar
+    readonly property bool layoutIsBar: layout === layoutBar || layout === layoutClusteredBar
+    readonly property bool layoutIsClusteredBar: layout === layoutClusteredBar
 
     // Bar style: floating (margin around bar, rounded corners) or attached
     // (flush against screen edge, full width).
@@ -69,7 +75,7 @@ Singleton {
         }
     }
 
-    readonly property bool isCompactBar: layoutIsBar && barCompact
+    readonly property bool isCompactBar: layoutIsClusteredBar || (layout === layoutBar && barCompact)
 
     // Effective docking edge: the user's placement preference where the
     // current layout supports it. Only the bar docks to the bottom edge
@@ -77,7 +83,7 @@ Singleton {
     readonly property bool dockBottom: layoutIsBar && Placement.bottom
 
     readonly property string layoutName: {
-        if (layout === layoutBar)
+        if (layoutIsBar)
             return "Bar"
         if (layout === layoutNotch)
             return "Notch"

@@ -117,7 +117,7 @@ Rectangle {
 
         Item {
             id: barOption
-            readonly property bool selected: IslandState.layout === IslandState.layoutBar
+            readonly property bool selected: IslandState.layoutIsBar
             width: parent.width
             height: 38
 
@@ -154,7 +154,7 @@ Rectangle {
 
             TapHandler {
                 onTapped: {
-                    IslandState.layout = IslandState.layoutBar
+                    IslandState.layout = IslandState.preferredBarLayout
                     root.closed()
                 }
             }
@@ -168,6 +168,80 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             color: Theme.border
             opacity: 0.5
+        }
+
+        Item {
+            id: barClusteredOption
+            visible: IslandState.layoutIsBar
+            width: parent.width
+            height: 38
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 9
+                color: clusteredOptHover.hovered ? Theme.surfaceVariant : "transparent"
+            }
+
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "󰘖"
+                    color: Theme.icon
+                    font.family: Theme.iconFont
+                    font.pixelSize: 14
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: IslandState.layoutIsClusteredBar ? "Clustered" : "Standard"
+                    color: Theme.textPrimary
+                    font.pixelSize: 13
+                }
+            }
+
+            Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32
+                height: 18
+                radius: 9
+                color: IslandState.layoutIsClusteredBar ? Theme.accent : Theme.surfaceVariant
+
+                Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 7
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: IslandState.layoutIsClusteredBar ? parent.width - width - 2 : 2
+                    color: IslandState.layoutIsClusteredBar ? Theme.background : Theme.textMuted
+
+                    Behavior on x {
+                        NumberAnimation { duration: 120 }
+                    }
+                }
+            }
+
+            HoverHandler {
+                id: clusteredOptHover
+                cursorShape: Qt.PointingHandCursor
+            }
+
+            TapHandler {
+                onTapped: {
+                    if (IslandState.layoutIsClusteredBar) {
+                        IslandState.barCompact = false
+                        IslandState.layout = IslandState.layoutBar
+                    } else {
+                        IslandState.layout = IslandState.layoutClusteredBar
+                    }
+                }
+            }
         }
 
         Item {

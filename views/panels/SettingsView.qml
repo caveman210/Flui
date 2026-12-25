@@ -124,7 +124,7 @@ FocusScope {
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler {
                             onTapped: {
-                                if (modelData === "Bar") IslandState.layout = IslandState.layoutBar
+                                if (modelData === "Bar") IslandState.layout = IslandState.preferredBarLayout
                                 else if (modelData === "Pill") IslandState.layout = IslandState.layoutPill
                                 else IslandState.layout = IslandState.layoutNotch
                             }
@@ -177,14 +177,14 @@ FocusScope {
                 // Divider line (Bar only)
                 Rectangle { visible: IslandState.layoutIsBar; Layout.fillWidth: true; height: 1; color: Theme.border }
 
-                // 2. Bar Style: Compact vs Expanded (Bar Layout Only)
+                // 2. Bar Variant: Standard vs Clustered Bar (Bar Layouts Only)
                 RowLayout {
                     visible: IslandState.layoutIsBar
                     Layout.fillWidth: true
                     spacing: 10
 
                     Text { text: "󰘖"; font.family: Theme.iconFont; font.pixelSize: 16; color: Theme.accent }
-                    Text { text: "Bar Style"; color: Theme.textPrimary; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: "Bar Variant"; color: Theme.textPrimary; font.pixelSize: 13; Layout.fillWidth: true }
 
                     Rectangle {
                         width: 78
@@ -194,13 +194,22 @@ FocusScope {
 
                         Text {
                             anchors.centerIn: parent
-                            text: IslandState.barCompact ? "Compact" : "Expanded"
+                            text: IslandState.layoutIsClusteredBar ? "Clustered" : "Standard"
                             color: Theme.textPrimary
                             font.pixelSize: 11
                             font.bold: true
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: IslandState.barCompact = !IslandState.barCompact }
+                        TapHandler {
+                            onTapped: {
+                                if (IslandState.layoutIsClusteredBar) {
+                                    IslandState.barCompact = false
+                                    IslandState.layout = IslandState.layoutBar
+                                } else {
+                                    IslandState.layout = IslandState.layoutClusteredBar
+                                }
+                            }
+                        }
                     }
                 }
 

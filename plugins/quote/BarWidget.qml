@@ -15,7 +15,7 @@ RowLayout {
         ? ((PrivacyService.micActive ? 1 : 0) + (PrivacyService.cameraActive ? 1 : 0) + (PrivacyService.screenSharingActive ? 1 : 0))
         : 0)
 
-    readonly property bool isBar: ConfigStore.layout === 2 || (slotHarness && slotHarness.isBar)
+    readonly property bool isBar: ConfigStore.layout === 2 || ConfigStore.layout === 3 || (slotHarness && slotHarness.isBar)
     readonly property real effectiveAvailableWidth: availableWidth >= 0 ? availableWidth : (isBar ? 260 : 160)
 
     // Dynamic space adaptation wrt space harness:

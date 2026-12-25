@@ -38,57 +38,88 @@ Item {
             title: StatusManager.title
         }
 
-        ControlPill {
-            id: pill
-            visible: root.showControlPill
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        // Dedicated Chevron button between toggles and power
+        // Combined Status + Tray Dropdown Capsule (shared across Bar, Clustered Bar, Expanded)
         Rectangle {
-            id: trayChevronButton
-            visible: root.hasTray
-            color: chevronHover.hovered ? Theme.buttonHover : Theme.surface
+            id: controlCluster
+            visible: root.showControlPill || root.hasTray
+            color: Theme.surface
             radius: 10
-            implicitWidth: 32
-            implicitHeight: pill.implicitHeight
+            implicitWidth: clusterRow.implicitWidth + 14
+            implicitHeight: Math.max(32, pill.implicitHeight + 10)
             Layout.alignment: Qt.AlignVCenter
 
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.animationFast
-                }
-            }
-
-            HoverHandler {
-                id: chevronHover
-                cursorShape: Qt.PointingHandCursor
-            }
-
-            TapHandler {
-                acceptedButtons: Qt.LeftButton
-                gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: function(event) {
-                    event.accepted = true
-                    IslandController.toggleTray()
-                }
-            }
-
-            Text {
+            RowLayout {
+                id: clusterRow
                 anchors.centerIn: parent
-                text: IslandState.mode === IslandState.trayMode ? "󰅃" : "󰅀"
-                color: chevronHover.hovered ? Theme.iconActive : Theme.icon
-                font.family: Theme.iconFont
-                font.pixelSize: 14
+                spacing: 8
+
+                ControlPill {
+                    id: pill
+                    embedded: true
+                    visible: root.showControlPill
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.leftMargin: 3
+                }
+
+                // Subtle vertical divider when both ControlPill and Tray chevron are visible
+                Rectangle {
+                    visible: root.showControlPill && root.hasTray
+                    Layout.alignment: Qt.AlignVCenter
+                    width: 1
+                    height: 16
+                    color: Theme.border
+                    opacity: 0.7
+                }
+
+                // Tray Dropdown Chevron inside the same rectangle
+                Rectangle {
+                    id: trayChevronButton
+                    visible: root.hasTray
+                    color: chevronHover.hovered || IslandState.mode === IslandState.trayMode
+                        ? Theme.buttonHover
+                        : "transparent"
+                    radius: 7
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animationFast
+                        }
+                    }
+
+                    HoverHandler {
+                        id: chevronHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.LeftButton
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
+                        onTapped: function(event) {
+                            event.accepted = true
+                            IslandController.toggleTray()
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: IslandState.mode === IslandState.trayMode ? "󰅃" : "󰅀"
+                        color: chevronHover.hovered ? Theme.iconActive : Theme.icon
+                        font.family: Theme.iconFont
+                        font.pixelSize: 14
+                    }
+                }
             }
         }
-
-
 
         PrivacyCluster {
             id: privacy
-            // Hide when split mode is active: privacy already lives in the detached bubble
-            visible: IslandState.layoutIsBar && !(MediaService.hasPlayer && MediaService.isPlaying && (PrivacyService.micActive || PrivacyService.cameraActive || PrivacyService.screenSharingActive))
+            // Hide completely when no privacy device is active so RowLayout keeps uniform spacing
+            visible: privacy.anyActive
+                && IslandState.layoutIsBar
+                && !(MediaService.hasPlayer && MediaService.isPlaying && (PrivacyService.micActive || PrivacyService.cameraActive || PrivacyService.screenSharingActive))
             Layout.alignment: Qt.AlignVCenter
         }
 
@@ -97,7 +128,7 @@ Item {
             color: powerHover.hovered ? Theme.buttonHover : Theme.surface
             radius: 10
             implicitWidth: 32
-            implicitHeight: pill.implicitHeight
+            implicitHeight: controlCluster.implicitHeight
             Layout.alignment: Qt.AlignVCenter
 
             Behavior on color {

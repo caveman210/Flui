@@ -21,7 +21,7 @@ Item {
     SpaceHarness {
         id: leftHarness
         totalWidth: root.width > 0 ? (root.width - Theme.sectionGap) : 200
-        isBar: IslandState.layoutIsBar || ConfigStore.layout === 2
+        isBar: IslandState.layoutIsBar || ConfigStore.layout === 2 || ConfigStore.layout === 3
         privacyCount: privacy.activeCount
         privacyActive: privacy.anyActive
     }

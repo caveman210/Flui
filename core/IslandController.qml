@@ -222,7 +222,7 @@ Singleton {
 
     function cycleLayout() {
         IslandState.layout =
-            (IslandState.layout + 1) % 3
+            (IslandState.layout + 1) % 4
 
         console.log("Layout now:", IslandState.layout, IslandState.layoutName, "dockBottom:", IslandState.dockBottom)
     }

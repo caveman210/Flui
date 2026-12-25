@@ -24,7 +24,7 @@ Item {
     default property alias defaultContent: defaultContainer.children
 
     // Space adaptation & privacy cluster awareness
-    readonly property bool isBar: IslandState.layoutIsBar || ConfigStore.layout === 2
+    readonly property bool isBar: IslandState.layoutIsBar || ConfigStore.layout === 2 || ConfigStore.layout === 3
     readonly property int privacyCount: !isBar
         ? ((PrivacyService.micActive ? 1 : 0) + (PrivacyService.cameraActive ? 1 : 0) + (PrivacyService.screenSharingActive ? 1 : 0))
         : 0

@@ -11,7 +11,7 @@ Item {
     property var slotHarness: null
     property real availableWidth: slotHarness ? slotHarness.availableWidth : -1
 
-    readonly property bool isBar: ConfigStore.layout === 2 || (slotHarness && slotHarness.isBar)
+    readonly property bool isBar: ConfigStore.layout === 2 || ConfigStore.layout === 3 || (slotHarness && slotHarness.isBar)
     readonly property bool isCompactBar: !!(slotHarness && slotHarness.isCompactBar)
 
     // Privacy indicators count for notch/pill collision avoidance (bar layout is completely unaffected)
@@ -24,13 +24,17 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    // BAR LAYOUT: Single row (15px icon, 12px bold temp + full city name)
+    // BAR LAYOUT: Single row (15px icon, 12px bold temp + city shown in expanded bar or on hover)
     RowLayout {
         id: barRow
         visible: root.isBar
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 7
+        spacing: 6
+
+        HoverHandler {
+            id: barWeatherHover
+        }
 
         Text {
             text: WeatherService.icon
@@ -41,13 +45,37 @@ Item {
         }
 
         Text {
-            text: WeatherService.temp + (!root.isCompactBar && WeatherService.city ? " " + WeatherService.city : "")
+            text: WeatherService.temp
             color: Theme.textPrimary
             font.pixelSize: 12
             font.bold: true
             Layout.alignment: Qt.AlignVCenter
-            elide: Text.ElideRight
-            Layout.maximumWidth: 320
+        }
+
+        Item {
+            id: cityReveal
+            Layout.alignment: Qt.AlignVCenter
+            clip: true
+            readonly property bool showCity: WeatherService.city !== "" && (!root.isCompactBar || barWeatherHover.hovered)
+            implicitHeight: cityTextBar.implicitHeight
+            implicitWidth: showCity ? (cityTextBar.implicitWidth + 4) : 0
+            Layout.maximumWidth: 260
+
+            Behavior on implicitWidth {
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+
+            Text {
+                id: cityTextBar
+                x: 4
+                anchors.verticalCenter: parent.verticalCenter
+                text: WeatherService.city
+                color: Theme.textPrimary
+                font.pixelSize: 12
+                font.bold: true
+                elide: Text.ElideRight
+                width: Math.min(implicitWidth, 256)
+            }
         }
     }
 

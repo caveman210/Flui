@@ -47,7 +47,7 @@ Rectangle {
         if (!barLayout)
             return Math.max(8, Math.min(IslandState.trayItemMenuAnchorX - root.x - root.trayWidth / 2, root.width - root.trayWidth - 8))
 
-        if (!barView)
+        if (!activeBarView)
             return 0
 
         var x = IslandState.trayItemMenuAnchorX - root.x - root.trayWidth / 2
@@ -84,7 +84,7 @@ Rectangle {
     readonly property real panelX: !barLayout
         ? 0
         : panelWeather
-            ? Math.max(panelDockGap, (barView ? barView.weatherCenterX : 80) - panelWidth / 2)
+            ? Math.max(panelDockGap, Math.min((activeBarView ? activeBarView.weatherCenterX : 80) - panelWidth / 2, width - panelWidth - panelDockGap))
             : panelLeft
                 ? panelDockGap
                 : panelRight
@@ -115,9 +115,13 @@ Rectangle {
     bottomLeftRadius: Theme.capsuleRadius
     bottomRightRadius: Theme.capsuleRadius
     color: (barLayout || (viewHost.currentItem && viewHost.currentItem.isSplitMode)) ? "transparent" : Theme.background
+    readonly property var activeBarView: IslandState.layoutIsClusteredBar ? clusteredBarView : standardBarView
     readonly property real maxBarWidth: parent ? Math.max(0, parent.width - (IslandState.barFloating ? 2 * Theme.barSideMargin : 0)) : 0
-    readonly property real compactBarWidth: IslandState.isCompactBar && barView
-        ? Math.min(maxBarWidth, Math.max(barView.compactWidth, 220))
+    readonly property real compactBarWidth: IslandState.isCompactBar && activeBarView
+        ? Math.min(maxBarWidth, Math.max(
+            activeBarView.compactWidth,
+            IslandState.layoutIsClusteredBar ? Math.round(maxBarWidth * 0.60) : 220
+        ))
         : maxBarWidth
     readonly property real activeBarWidth: IslandState.isCompactBar
         ? Math.min(maxBarWidth, Math.max(
@@ -379,8 +383,17 @@ Rectangle {
     }
 
     BarView {
-        id: barView
-        visible: root.barLayout
+        id: standardBarView
+        visible: root.barLayout && !IslandState.layoutIsClusteredBar
+        x: 0
+        y: root.bottomDock ? parent.height - height : 0
+        width: parent.width
+        height: Theme.barHeight
+    }
+
+    ClusteredBarView {
+        id: clusteredBarView
+        visible: root.barLayout && IslandState.layoutIsClusteredBar
         x: 0
         y: root.bottomDock ? parent.height - height : 0
         width: parent.width
