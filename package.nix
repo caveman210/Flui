@@ -119,14 +119,17 @@ rustPlatform.buildRustPackage {
 
     if [ "$1" = "ipc" ]; then
       shift
-      exec quickshell ipc call flui "$@"
+      if [ -f "$CONFIG_DIR/shell.qml" ]; then
+        exec quickshell -p "$CONFIG_DIR" ipc call flui "$@"
+      fi
+      exec quickshell -p "@FLUI_SHARE@" ipc call flui "$@"
     fi
 
     if [ -f "$CONFIG_DIR/shell.qml" ]; then
-      exec quickshell -c "$CONFIG_DIR" "$@"
+      exec quickshell -p "$CONFIG_DIR" "$@"
     fi
 
-    exec quickshell -c "@FLUI_SHARE@" "$@"
+    exec quickshell -p "@FLUI_SHARE@" "$@"
     EOF
 
     substituteInPlace "$out/bin/flui" --replace "@FLUI_SHARE@" "$out/share/flui"

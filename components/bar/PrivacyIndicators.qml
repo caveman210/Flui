@@ -121,13 +121,11 @@ Item {
                 anchors.fill: parent
                 anchors.margins: -3
                 radius: 6
-                color: "transparent"
-                border.width: 1
-                border.color: micHover.hovered
-                                  ? Theme.border
-                                  : "transparent"
+                color: micHover.hovered
+                           ? Theme.surfaceVariant
+                           : "transparent"
 
-                Behavior on border.color {
+                Behavior on color {
                     ColorAnimation {
                         duration: Theme.animationFast
                     }

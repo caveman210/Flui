@@ -130,8 +130,6 @@ FocusScope {
                 implicitHeight: 28
                 radius: 6
                 color: openFolderHover.hovered ? Theme.buttonHover : Theme.buttonBackground
-                border.color: Theme.border
-                border.width: 1
 
                 HoverHandler { id: openFolderHover }
                 TapHandler {
@@ -169,8 +167,8 @@ FocusScope {
             implicitHeight: 34
             radius: 8
             color: Theme.surface
-            border.color: searchInput.activeFocus ? Theme.accent : Theme.border
-            border.width: 1
+            border.color: Theme.accent
+            border.width: searchInput.activeFocus ? 1 : 0
 
             RowLayout {
                 anchors.fill: parent
@@ -291,8 +289,6 @@ FocusScope {
                 implicitHeight: cardLayout.implicitHeight + 20
                 radius: 10
                 color: Theme.surface
-                border.color: isEnabled ? Theme.borderHover : Theme.border
-                border.width: 1
 
                 ColumnLayout {
                     id: cardLayout
@@ -357,8 +353,6 @@ FocusScope {
                             implicitHeight: 26
                             radius: 13
                             color: gearHover.hovered ? Theme.buttonHover : Theme.surfaceVariant
-                            border.color: Theme.border
-                            border.width: 1
 
                             RowLayout {
                                 id: settingsBtnRow
@@ -394,8 +388,6 @@ FocusScope {
                             implicitHeight: 20
                             radius: 10
                             color: isEnabled ? Theme.accent : Theme.buttonBackground
-                            border.color: Theme.border
-                            border.width: 1
 
                             Rectangle {
                                 width: 14
@@ -498,8 +490,6 @@ FocusScope {
                 height: 28
                 radius: 14
                 color: backGearHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent

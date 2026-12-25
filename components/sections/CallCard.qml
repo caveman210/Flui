@@ -42,8 +42,6 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 radius: 22
                 color: Theme.surfaceVariant
-                border.width: 1
-                border.color: Theme.borderSubtle
                 clip: true
 
                 Image {
@@ -108,8 +106,6 @@ Item {
                     Layout.preferredHeight: 36
                     radius: 18
                     color: ignoreMouse.containsMouse ? Theme.surfaceVariant : Theme.surface
-                    border.width: 1
-                    border.color: Theme.borderSubtle
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.animationFast }

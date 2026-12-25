@@ -28,6 +28,18 @@ Scope {
             IslandController.openControlCenter()
         }
 
+        function openSettings() {
+            IslandController.openSettings()
+        }
+
+        function openNightLight() {
+            IslandController.openNightLight()
+        }
+
+        function openCalendar() {
+            IslandController.openCalendar()
+        }
+
         function reset() {
             IslandController.reset()
         }

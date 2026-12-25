@@ -17,8 +17,6 @@ ColumnLayout {
         implicitHeight: provCol.implicitHeight + 24
         radius: 12
         color: Theme.surface
-        border.width: 1
-        border.color: Theme.border
 
         ColumnLayout {
             id: provCol
@@ -50,8 +48,6 @@ ColumnLayout {
                         radius: 10
                         readonly property bool isSelected: (WeatherService.currentProvider || "openmeteo") === modelData.id
                         color: isSelected ? Theme.accent : (cardHover.hovered ? Theme.buttonHover : Theme.background)
-                        border.width: 1
-                        border.color: isSelected ? Theme.accent : Theme.border
 
                         Behavior on color {
                             ColorAnimation { duration: Theme.animationFast }
@@ -110,8 +106,6 @@ ColumnLayout {
         implicitHeight: locCol.implicitHeight + 24
         radius: 12
         color: Theme.surface
-        border.width: 1
-        border.color: Theme.border
 
         ColumnLayout {
             id: locCol
@@ -138,8 +132,8 @@ ColumnLayout {
                     height: 30
                     radius: 6
                     color: Theme.background
-                    border.width: 1
-                    border.color: Theme.border
+                    border.width: locationInput.activeFocus ? 1 : 0
+                    border.color: Theme.accent
 
                     RowLayout {
                         anchors.fill: parent
@@ -209,8 +203,6 @@ ColumnLayout {
                         height: 24
                         radius: 6
                         color: Theme.buttonBackground
-                        border.width: 1
-                        border.color: Theme.border
 
                         Text {
                             anchors.centerIn: parent
@@ -241,8 +233,6 @@ ColumnLayout {
                         height: 24
                         radius: 6
                         color: Theme.buttonBackground
-                        border.width: 1
-                        border.color: Theme.border
 
                         Text {
                             anchors.centerIn: parent
@@ -271,8 +261,6 @@ ColumnLayout {
         height: 38
         radius: 10
         color: viewHover.hovered ? Theme.buttonHover : Theme.surface
-        border.width: 1
-        border.color: Theme.border
 
         RowLayout {
             anchors.centerIn: parent

@@ -291,8 +291,6 @@ FocusScope {
                 height: 24
                 radius: 12
                 color: backHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -327,8 +325,6 @@ FocusScope {
                 height: 20
                 radius: 10
                 color: menuCloseHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent

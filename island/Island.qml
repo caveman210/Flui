@@ -362,8 +362,6 @@ Rectangle {
         bottomLeftRadius: root.barLayout && root.bottomDock ? 0 : (root.barLayout ? Theme.capsuleRadius : 12)
         bottomRightRadius: root.barLayout && root.bottomDock ? 0 : (root.barLayout ? Theme.capsuleRadius : 12)
         color: !root.barLayout ? Theme.surface : Theme.background
-        border.width: !root.barLayout ? 1 : 0
-        border.color: Theme.border
     }
 
     TrayOverflowView {

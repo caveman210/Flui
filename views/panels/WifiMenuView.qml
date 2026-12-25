@@ -530,9 +530,9 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: pskCol.implicitHeight + 24
             radius: 12
-            color: Theme.surface
-            border.width: 1
-            border.color: root.pskError !== "" ? Theme.danger : Theme.borderSelected
+            color: root.pskError !== ""
+                ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12)
+                : Theme.surface
             visible: root.pskNetwork !== null
 
             onVisibleChanged: {
@@ -578,8 +578,8 @@ FocusScope {
                     implicitHeight: 36
                     radius: 9
                     color: Theme.background
-                    border.width: 1
-                    border.color: pskInput.activeFocus ? Theme.accent : Theme.border
+                    border.width: pskInput.activeFocus ? 1 : 0
+                    border.color: Theme.accent
 
                     RowLayout {
                         anchors.fill: parent
@@ -791,18 +791,13 @@ FocusScope {
 
                     anchors.fill: parent
                     radius: 12
-                    color: rowHover.hovered || isSelected
-                        ? Qt.rgba(Theme.surface.r + 0.04, Theme.surface.g + 0.04, Theme.surface.b + 0.04, 1)
-                        : Theme.surface
-                    border.width: 1
-                    border.color: net && root.errorName === net.name
-                        ? Theme.danger
-                        : (net && net.connected
-                            ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.45)
-                            : (isSelected ? Theme.borderSelected : Theme.border))
+                    color: net && root.errorName === net.name
+                        ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12)
+                        : (rowHover.hovered || isSelected
+                            ? Qt.rgba(Theme.surface.r + 0.04, Theme.surface.g + 0.04, Theme.surface.b + 0.04, 1)
+                            : Theme.surface)
 
                     Behavior on color { ColorAnimation { duration: Theme.animationFast } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.animationFast } }
 
                     HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
 

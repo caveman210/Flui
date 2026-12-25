@@ -31,9 +31,7 @@ Item {
                 implicitWidth: 90
                 implicitHeight: 32
                 radius: Theme.radiusSmall
-                color: Theme.buttonBackground
-                border.width: clearMouse.containsMouse ? 1 : 0
-                border.color: Theme.accent
+                color: clearMouse.containsMouse ? Theme.buttonHover : Theme.buttonBackground
 
                 Text {
                     anchors.centerIn: parent
@@ -104,10 +102,8 @@ Item {
                             radius: 22
                             clip: true
                             color: Theme.surfaceVariant
-                            border.width: model.highPriority ? 2 : 1
-                            border.color: model.highPriority
-                                ? Theme.danger
-                                : Theme.borderSubtle
+                            border.width: model.highPriority ? 2 : 0
+                            border.color: Theme.danger
 
                             Image {
                                 id: appIconImage
@@ -178,9 +174,7 @@ Item {
                                     implicitWidth: priorityText.implicitWidth + 14
                                     implicitHeight: 18
                                     radius: 9
-                                    color: "transparent"
-                                    border.width: 1
-                                    border.color: Theme.danger
+                                    color: Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.16)
 
                                     Text {
                                         id: priorityText
@@ -227,9 +221,7 @@ Item {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: Theme.radiusSmall
-                                        color: "transparent"
-                                        border.width: removeMouse.containsMouse ? 1 : 0
-                                        border.color: Theme.borderHover
+                                        color: removeMouse.containsMouse ? Theme.buttonHover : "transparent"
 
                                         Text {
                                             anchors.centerIn: parent

@@ -27,6 +27,24 @@ FocusScope {
 
     property date displayedDate: new Date()
     property date today: new Date()
+    property string selectedDateKey: ""
+    property var dayDotColors: ({})
+
+    function formatDateKey(year, monthZeroIndexed, day) {
+        var m = monthZeroIndexed + 1
+        return year + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day)
+    }
+
+    QtObject {
+        id: calendarSlotContext
+        property string selectedDate: root.selectedDateKey
+        function clearSelection() {
+            root.selectedDateKey = ""
+        }
+        function setDayDots(dotMap) {
+            root.dayDotColors = dotMap || ({})
+        }
+    }
 
     readonly property int currentYear: displayedDate.getFullYear()
     readonly property int currentMonth: displayedDate.getMonth()
@@ -82,8 +100,6 @@ FocusScope {
                 height: 28
                 radius: 14
                 color: prevHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -103,8 +119,6 @@ FocusScope {
                 height: 28
                 radius: 14
                 color: nextHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -155,35 +169,67 @@ FocusScope {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 32
+                    height: 34
                     radius: 8
 
                     readonly property int dayOffset: index - root.firstDayOfWeek
                     readonly property int dayNumber: dayOffset + 1
                     readonly property bool isCurrentMonth: dayNumber > 0 && dayNumber <= root.daysInMonth
+                    readonly property string cellDateKey: isCurrentMonth
+                        ? root.formatDateKey(root.currentYear, root.currentMonth, dayNumber)
+                        : ""
                     readonly property bool isToday: isCurrentMonth &&
                                                    root.today.getDate() === dayNumber &&
                                                    root.today.getMonth() === root.currentMonth &&
                                                    root.today.getFullYear() === root.currentYear
+                    readonly property bool isSelected: isCurrentMonth && root.selectedDateKey === cellDateKey
+                    readonly property string dotColor: (isCurrentMonth && root.dayDotColors && root.dayDotColors[cellDateKey])
+                        ? root.dayDotColors[cellDateKey]
+                        : ""
 
-                    color: isToday ? Theme.accent : (cellHover.hovered && isCurrentMonth ? Theme.buttonHover : "transparent")
+                    color: isToday
+                        ? Theme.accent
+                        : (isSelected
+                            ? Theme.surfaceVariant
+                            : (cellHover.hovered && isCurrentMonth ? Theme.buttonHover : "transparent"))
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.animationFast }
                     }
 
                     Text {
-                        anchors.centerIn: parent
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: -2
                         text: isCurrentMonth ? dayNumber : ""
                         color: isToday ? Theme.background : (isCurrentMonth ? Theme.textPrimary : "transparent")
                         font.pixelSize: 12
-                        font.bold: isToday
+                        font.bold: isToday || isSelected
+                    }
+
+                    // Single 3px colored dot underneath days that have events
+                    Rectangle {
+                        visible: isCurrentMonth && dotColor !== ""
+                        width: 3
+                        height: 3
+                        radius: 1.5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 3
+                        color: isToday ? Theme.background : (dotColor || Theme.accent)
                     }
 
                     HoverHandler {
                         id: cellHover
                         enabled: isCurrentMonth
                         cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        enabled: isCurrentMonth
+                        onTapped: {
+                            root.selectedDateKey = (root.selectedDateKey === cellDateKey) ? "" : cellDateKey
+                        }
                     }
                 }
             }
@@ -195,10 +241,17 @@ FocusScope {
             Layout.fillWidth: true
         }
 
-        // Extensibility Slot: Calendar Events & Agenda
+        // Extensibility Slot: Calendar Events & Day Details
         ExtensionSlot {
+            id: calendarEventsSlot
             slotName: "calendar.events"
+            slotContext: calendarSlotContext
             Layout.fillWidth: true
+            onInjectionsChanged: {
+                if (!injections || injections.length === 0) {
+                    root.dayDotColors = ({})
+                }
+            }
         }
     }
 }

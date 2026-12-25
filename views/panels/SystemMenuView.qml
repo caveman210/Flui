@@ -129,8 +129,6 @@ FocusScope {
             implicitHeight: content.implicitHeight + 28
             radius: 14
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
             clip: true
 
             RowLayout {

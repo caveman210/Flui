@@ -16,8 +16,6 @@ ColumnLayout {
         implicitHeight: infoCol.implicitHeight + 20
         radius: 10
         color: Theme.surface
-        border.color: Theme.border
-        border.width: 1
 
         ColumnLayout {
             id: infoCol

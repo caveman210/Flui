@@ -40,8 +40,6 @@ FocusScope {
                 height: 32
                 radius: 16
                 color: backHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -61,36 +59,6 @@ FocusScope {
                 font.bold: true
                 Layout.fillWidth: true
             }
-
-            // Quick Status Pill
-            Rectangle {
-                implicitWidth: statusRow.implicitWidth + 14
-                implicitHeight: 24
-                radius: 12
-                color: NightLightService.enabled ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
-
-                RowLayout {
-                    id: statusRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Text {
-                        text: NightLightService.enabled ? "󰔎" : "󰃞"
-                        color: NightLightService.enabled ? Theme.background : Theme.textMuted
-                        font.family: Theme.iconFont
-                        font.pixelSize: 12
-                    }
-
-                    Text {
-                        text: NightLightService.enabled ? (NightLightService.currentTemp + "K") : "Off"
-                        color: NightLightService.enabled ? Theme.background : Theme.textSecondary
-                        font.pixelSize: 11
-                        font.bold: true
-                    }
-                }
-            }
         }
 
         // Target Color Temperature Section
@@ -99,8 +67,6 @@ FocusScope {
             implicitHeight: tempLayout.implicitHeight + 24
             radius: 12
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
             ColumnLayout {
                 id: tempLayout
@@ -175,8 +141,6 @@ FocusScope {
             implicitHeight: schedLayout.implicitHeight + 20
             radius: 12
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
             ColumnLayout {
                 id: schedLayout
@@ -218,8 +182,6 @@ FocusScope {
                         height: 20
                         radius: 10
                         color: ConfigStore.nightLightSchedule ? Theme.accent : Theme.buttonBackground
-                        border.color: Theme.border
-                        border.width: 1
 
                         Rectangle {
                             width: 14
@@ -263,8 +225,8 @@ FocusScope {
                             height: 32
                             radius: 6
                             color: Theme.surfaceVariant
-                            border.color: Theme.border
-                            border.width: 1
+                            border.width: startInput.activeFocus ? 1 : 0
+                            border.color: Theme.accent
 
                             TextInput {
                                 id: startInput
@@ -296,8 +258,8 @@ FocusScope {
                             height: 32
                             radius: 6
                             color: Theme.surfaceVariant
-                            border.color: Theme.border
-                            border.width: 1
+                            border.width: endInput.activeFocus ? 1 : 0
+                            border.color: Theme.accent
 
                             TextInput {
                                 id: endInput

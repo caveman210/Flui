@@ -23,7 +23,7 @@ import "../../components/common"
 FocusScope {
     id: root
     clip: true
-    implicitWidth: 420
+    implicitWidth: 360
 
     readonly property real maxViewHeight: 0.70 * (
         Quickshell.screens.length > 0
@@ -77,9 +77,7 @@ FocusScope {
                 width: 32
                 height: 32
                 radius: 16
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
+                color: setHover.hovered ? Theme.buttonHover : Theme.surface
                 Layout.alignment: Qt.AlignVCenter
 
                 Text {
@@ -112,11 +110,15 @@ FocusScope {
             }
         }
 
-        // Quick Action Tiles: Icon-only Grid (strictly 6 equal-width tiles per row, left-aligned overflow)
+        // Quick Action Tiles: Top 5 equal icon tiles + 2 wide rectangles row below
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
         GridLayout {
             id: quickTilesGrid
             Layout.fillWidth: true
-            columns: 6
+            columns: 5
             columnSpacing: 10
             rowSpacing: 10
 
@@ -125,11 +127,9 @@ FocusScope {
             // 1. Wi-Fi
             Rectangle {
                 Layout.preferredWidth: quickTilesGrid.tileWidth
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: quickTilesGrid.tileWidth
                 radius: 16
                 color: WifiService.connected ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -145,11 +145,9 @@ FocusScope {
             // 2. Bluetooth
             Rectangle {
                 Layout.preferredWidth: quickTilesGrid.tileWidth
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: quickTilesGrid.tileWidth
                 radius: 16
                 color: BluetoothService.enabled ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -165,11 +163,9 @@ FocusScope {
             // 3. Microphone Toggle
             Rectangle {
                 Layout.preferredWidth: quickTilesGrid.tileWidth
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: quickTilesGrid.tileWidth
                 radius: 16
                 color: !MicrophoneService.muted ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -185,11 +181,9 @@ FocusScope {
             // 4. Night Light Toggle
             Rectangle {
                 Layout.preferredWidth: quickTilesGrid.tileWidth
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: quickTilesGrid.tileWidth
                 radius: 16
                 color: NightLightService.enabled ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -218,11 +212,9 @@ FocusScope {
             // 5. Do Not Disturb
             Rectangle {
                 Layout.preferredWidth: quickTilesGrid.tileWidth
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: quickTilesGrid.tileWidth
                 radius: 16
                 color: NotificationService.dnd ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -233,26 +225,6 @@ FocusScope {
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: NotificationService.dnd = !NotificationService.dnd }
-            }
-
-            // 6. Power Profile Toggle (tlp-pd)
-            Rectangle {
-                Layout.preferredWidth: quickTilesGrid.tileWidth
-                Layout.preferredHeight: 52
-                radius: 16
-                color: PowerProfileService.isPerformance ? Theme.accent : Theme.surface
-                border.width: 1
-                border.color: Theme.border
-
-                Text {
-                    anchors.centerIn: parent
-                    text: PowerProfileService.icon
-                    color: PowerProfileService.isPerformance ? Theme.background : (PowerProfileService.isPowerSaver ? Theme.textSecondary : Theme.accent)
-                    font.family: Theme.iconFont
-                    font.pixelSize: 20
-                }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: PowerProfileService.cycleProfile() }
             }
 
             // 7+. Plugin Quick Action Icon Tiles (default controlCenter.cards without customWidget)
@@ -266,7 +238,7 @@ FocusScope {
                     visible: pluginActive && (!item || item.visible)
                     active: pluginActive
                     Layout.preferredWidth: quickTilesGrid.tileWidth
-                    Layout.preferredHeight: 52
+                    Layout.preferredHeight: quickTilesGrid.tileWidth
                     source: pluginActive ? modelData.source : ""
                     asynchronous: true
                     onLoaded: {
@@ -278,10 +250,70 @@ FocusScope {
             }
         }
 
-        // Extensibility Slot: Custom Control Center Cards
-        ExtensionSlot {
-            slotName: "controlCenter.cards"
+        // Bottom Wide Tiles Row: Power Profile + Plugin Mode Card (e.g. Opaque/Transparent)
+        RowLayout {
             Layout.fillWidth: true
+            spacing: 10
+
+            // Power Profile Rectangle (Balanced / Performance / Power Saver)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 46
+                radius: 16
+                color: PowerProfileService.isPerformance
+                    ? Theme.accent
+                    : (perfHover.hovered ? Theme.buttonHover : Theme.surface)
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Text {
+                        text: PowerProfileService.icon
+                        color: PowerProfileService.isPerformance
+                            ? Theme.background
+                            : (PowerProfileService.isPowerSaver ? Theme.textSecondary : Theme.accent)
+                        font.family: Theme.iconFont
+                        font.pixelSize: 17
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    Text {
+                        text: PowerProfileService.label
+                        color: PowerProfileService.isPerformance ? Theme.background : Theme.textPrimary
+                        font.pixelSize: 12
+                        font.bold: true
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                }
+
+                HoverHandler { id: perfHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: PowerProfileService.cycleProfile() }
+            }
+
+            // Extensibility Slot: Custom wide rectangle cards (e.g. Opaque/Transparent toggle)
+            Repeater {
+                model: PluginService.getSlotInjections("controlCenter.cards")
+                delegate: Loader {
+                    required property var modelData
+                    readonly property bool pluginActive: (ConfigStore.disabledPlugins, ConfigStore.enabledPlugins, PluginService.isPluginEnabled(modelData.pluginId))
+
+                    visible: pluginActive && (!item || item.visible)
+                    active: pluginActive
+                    Layout.fillWidth: visible
+                    Layout.preferredWidth: visible ? 1 : 0
+                    Layout.preferredHeight: visible && item ? item.implicitHeight : 0
+                    source: pluginActive ? modelData.source : ""
+                    asynchronous: true
+                    onLoaded: {
+                        if (item && item.powerProfileService !== undefined) {
+                            item.powerProfileService = PowerProfileService
+                        }
+                    }
+                }
+            }
+        }
         }
 
         // Sliders at bottom: fully rounded capsule sliders
@@ -294,6 +326,7 @@ FocusScope {
                 Layout.fillWidth: true
                 icon: AudioService.volumeIcon
                 value: AudioService.volume / 100
+                showOverdrivePercent: true
                 onIconClicked: AudioService.toggleMute()
                 onValueChangedByUser: function(v) { AudioService.setVolume(v * 100) }
             }

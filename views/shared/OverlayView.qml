@@ -107,11 +107,24 @@ Item {
                 StatusManager.mode === "volume" ||
                 StatusManager.mode === "brightness"
 
+            readonly property real normVal: StatusManager.value >= 0 ? (StatusManager.value / maximum) : 0
+            readonly property int overdriveTier: Theme.overdriveTier(normVal)
+            readonly property real overdriveFraction: Theme.overdriveFraction(normVal)
+            readonly property color rightBandColor: overdriveTier > 1
+                ? Theme.overdriveColorForTier(overdriveTier - 1, Theme.accent)
+                : Theme.accent
+            readonly property color leftBandColor: overdriveTier >= 1
+                ? Theme.overdriveColorForTier(overdriveTier, Theme.accent)
+                : Theme.accent
+
             Layout.fillWidth: visible
+            Layout.preferredHeight: 6
             Layout.alignment: Qt.AlignVCenter
+            implicitHeight: 6
             height: 6
             radius: height / 2
             color: Theme.surface
+            clip: true
 
             Rectangle {
                 anchors.left: parent.left
@@ -122,11 +135,29 @@ Item {
                     0,
                     Math.min(
                         parent.width,
-                        parent.width * StatusManager.value / maximum
+                        parent.width * parent.normVal
                     )
                 )
 
-                color: Theme.accent
+                color: parent.rightBandColor
+                Behavior on width {
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height
+                radius: height / 2
+                visible: parent.overdriveTier >= 1 && parent.overdriveFraction > 0
+                width: parent.overdriveTier >= 1 && parent.overdriveFraction > 0
+                    ? parent.width * parent.overdriveFraction
+                    : 0
+                color: parent.leftBandColor
                 Behavior on width {
                     NumberAnimation {
                         duration: 180

@@ -15,7 +15,8 @@
     {
       "slot": "controlCenter.cards",
       "source": "CCTile.qml",
-      "position": "append"
+      "position": "append",
+      "customWidget": true
     },
     {
       "slot": "settings.rows",

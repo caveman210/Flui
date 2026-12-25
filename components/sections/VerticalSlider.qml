@@ -26,8 +26,6 @@ Item {
         height: 140
         radius: width / 2
         color: Theme.surface
-        border.width: 1
-        border.color: Theme.border
         clip: true
 
         // Accent fill rising from bottom

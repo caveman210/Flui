@@ -13,8 +13,6 @@ Rectangle {
     implicitHeight: 250
     radius: 12
     color: Theme.background
-    border.width: 1
-    border.color: Theme.border
     clip: true
 
     property string activeCurve: "scurve"
@@ -137,8 +135,6 @@ Rectangle {
                         height: 22
                         radius: 6
                         color: root.activeCurve === modelData.id ? Theme.accent : Theme.surface
-                        border.width: 1
-                        border.color: root.activeCurve === modelData.id ? Theme.accent : Theme.border
 
                         Text {
                             id: presetText
@@ -297,8 +293,6 @@ Rectangle {
                         height: width
                         radius: width / 2
                         color: mouseHandle.drag.active ? Theme.textPrimary : Theme.accent
-                        border.width: 1
-                        border.color: Theme.border
 
                         Behavior on width { NumberAnimation { duration: 100 } }
                     }
@@ -356,8 +350,6 @@ Rectangle {
                 height: 22
                 radius: 5
                 color: Theme.buttonBackground
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -390,8 +382,6 @@ Rectangle {
                 height: 22
                 radius: 5
                 color: Theme.buttonBackground
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -419,8 +409,6 @@ Rectangle {
                 implicitWidth: tempRow.implicitWidth + 12
                 radius: 6
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     id: tempRow

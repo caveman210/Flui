@@ -620,13 +620,8 @@ FocusScope {
                         color: rowHover.hovered || isSelected
                             ? Qt.rgba(Theme.surface.r + 0.04, Theme.surface.g + 0.04, Theme.surface.b + 0.04, 1)
                             : Theme.surface
-                        border.width: 1
-                        border.color: dev && dev.connected
-                            ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.45)
-                            : (isSelected ? Theme.borderSelected : Theme.border)
 
                         Behavior on color { ColorAnimation { duration: Theme.animationFast } }
-                        Behavior on border.color { ColorAnimation { duration: Theme.animationFast } }
 
                         HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
 
@@ -876,10 +871,6 @@ FocusScope {
                 color: BluetoothTransferService.receiveEnabled
                     ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.12)
                     : Theme.surface
-                border.width: 1
-                border.color: BluetoothTransferService.receiveEnabled
-                    ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.45)
-                    : Theme.border
 
                 RowLayout {
                     anchors.fill: parent
@@ -957,13 +948,11 @@ FocusScope {
                 Layout.fillWidth: true
                 implicitHeight: transferCol.implicitHeight + 20
                 radius: 12
-                color: Theme.surface
-                border.width: 1
-                border.color: BluetoothTransferService.state === "error"
-                    ? Theme.danger
+                color: BluetoothTransferService.state === "error"
+                    ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12)
                     : BluetoothTransferService.state === "complete"
-                        ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.5)
-                        : Theme.borderSelected
+                        ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.12)
+                        : Theme.surface
 
                 ColumnLayout {
                     id: transferCol
@@ -1083,8 +1072,6 @@ FocusScope {
                 implicitHeight: recvListCol.implicitHeight + 20
                 radius: 12
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 ColumnLayout {
                     id: recvListCol

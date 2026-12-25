@@ -116,8 +116,6 @@ FloatingWindow {
         anchors.fill: parent
         radius: 20
         color: Theme.card
-        border.width: 1
-        border.color: Theme.border
 
         // Subtle top ambient glow
         Rectangle {
@@ -208,10 +206,6 @@ FloatingWindow {
                     height: 52
                     radius: 12
                     color: Theme.surface
-                    border.width: 1
-                    border.color: (root.customPathCount > 0 || (root.customPathCount === -1 && root.detectedCount > 0))
-                        ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.3)
-                        : Theme.border
 
                     RowLayout {
                         anchors.fill: parent
@@ -271,8 +265,8 @@ FloatingWindow {
                     height: 38
                     radius: 10
                     color: Theme.surface
-                    border.width: 1
-                    border.color: dirInput.activeFocus ? Theme.accent : Theme.border
+                    border.width: dirInput.activeFocus ? 1 : 0
+                    border.color: Theme.accent
 
                     RowLayout {
                         anchors.fill: parent
@@ -329,8 +323,6 @@ FloatingWindow {
                             width: pillTxt.implicitWidth + 14
                             radius: 6
                             color: pillHover.hovered ? Theme.surfaceVariant : Theme.surface
-                            border.width: 1
-                            border.color: Theme.border
 
                             Text {
                                 id: pillTxt
@@ -369,8 +361,6 @@ FloatingWindow {
                     height: 48
                     radius: 12
                     color: Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
 
                     RowLayout {
                         anchors.fill: parent
@@ -464,8 +454,6 @@ FloatingWindow {
                             color: (root.selectedApps[modelData.id] || false)
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                                 : Theme.surface
-                            border.width: 1
-                            border.color: (root.selectedApps[modelData.id] || false) ? Theme.accent : Theme.border
 
                             Row {
                                 id: tagRow
@@ -525,8 +513,6 @@ FloatingWindow {
                     height: 34
                     radius: 17
                     color: backHov.hovered ? Theme.surfaceVariant : Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
 
                     Text {
                         anchors.centerIn: parent

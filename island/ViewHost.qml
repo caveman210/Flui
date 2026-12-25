@@ -7,6 +7,7 @@ import "../views/panels"
 import "../views/shared"
 import "../components/sections"
 import "../services/notification"
+import "../services"
 import "../core"
 
 Item {
@@ -203,6 +204,12 @@ Item {
             focus: true
             width: item ? item.implicitWidth : 0
             height: item ? item.implicitHeight : 0
+            onLoaded: {
+                if (!item) return
+                if (item.islandController !== undefined) item.islandController = IslandController
+                if (item.islandState !== undefined) item.islandState = IslandState
+                if (item.pluginService !== undefined) item.pluginService = PluginService
+            }
         }
     }
 

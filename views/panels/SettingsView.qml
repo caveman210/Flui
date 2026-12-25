@@ -100,8 +100,6 @@ FocusScope {
             implicitHeight: 46
             radius: 12
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
             RowLayout {
                 anchors.fill: parent
@@ -142,8 +140,6 @@ FocusScope {
             implicitHeight: toggleList.implicitHeight + 20
             radius: 12
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
             ColumnLayout {
                 id: toggleList
@@ -274,8 +270,6 @@ FocusScope {
                         height: 28
                         radius: 14
                         color: nlGearHover.hovered ? Theme.buttonHover : Theme.surface
-                        border.width: 1
-                        border.color: Theme.border
 
                         Text {
                             anchors.centerIn: parent
@@ -293,6 +287,7 @@ FocusScope {
                 // Extensibility Slot: Injected by plugins (e.g. opacity-mode) when enabled
                 ExtensionSlot {
                     slotName: "settings.rows"
+                    itemSpacing: 12
                     Layout.fillWidth: true
                 }
             }
@@ -308,8 +303,6 @@ FocusScope {
                 height: 40
                 radius: 10
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.centerIn: parent
@@ -326,8 +319,6 @@ FocusScope {
                 height: 40
                 radius: 10
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.centerIn: parent
@@ -344,8 +335,6 @@ FocusScope {
                 height: 40
                 radius: 10
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.centerIn: parent

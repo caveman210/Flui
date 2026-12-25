@@ -161,8 +161,6 @@ PanelWindow {
         height: Math.min(460, parent.height - 60)
         radius: 18
         color: Theme.background
-        border.width: 1
-        border.color: Theme.border
 
         TapHandler {}
 
@@ -323,11 +321,9 @@ PanelWindow {
                             readonly property var dev: modelData.dev || null
                             anchors.fill: parent
                             radius: 12
-                            color: Theme.surface
-                            border.width: 1
-                            border.color: dev && dev.connected
-                                ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.45)
-                                : Theme.border
+                            color: dev && dev.connected
+                                ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.10)
+                                : Theme.surface
 
                             RowLayout {
                                 anchors.fill: parent

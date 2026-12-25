@@ -14,10 +14,12 @@ Item {
     property string slotName: ""
     property string positionFilter: "append" // "append", "prepend", or "all"
     property string orientation: "vertical" // "vertical" or "horizontal"
+    property real itemSpacing: 8
     property bool cycle: false
     property int cycleIntervalMs: 1800000 // 30 minutes
     property int currentIndex: 0
     property SpaceHarness spaceHarness: null
+    property var slotContext: null
     property real availableWidth: -1
     default property alias defaultContent: defaultContainer.children
 
@@ -48,6 +50,8 @@ Item {
             if ("harness" in targetItem) targetItem.harness = activeHarness
             if (targetItem.islandController !== undefined) targetItem.islandController = IslandController
             if (targetItem.islandState !== undefined) targetItem.islandState = IslandState
+            if (targetItem.pluginService !== undefined) targetItem.pluginService = PluginService
+            if (targetItem.slotContext !== undefined) targetItem.slotContext = slotContext
         } catch (e) {}
     }
 
@@ -124,7 +128,7 @@ Item {
         id: colLayout
         visible: root.orientation === "vertical"
         anchors.fill: root.orientation === "vertical" ? parent : undefined
-        spacing: 8
+        spacing: root.itemSpacing
 
         Loader {
             id: replacementLoader
@@ -138,7 +142,7 @@ Item {
 
         Item {
             id: defaultContainer
-            visible: !root.isReplaced
+            visible: !root.isReplaced && defaultContainer.children.length > 0
             Layout.fillWidth: true
             implicitHeight: childrenRect.height
             implicitWidth: childrenRect.width

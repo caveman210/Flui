@@ -1,0 +1,4 @@
+singleton BatteryService 1.0 BatteryService.qml
+singleton LowBatteryService 1.0 LowBatteryService.qml
+singleton PowerProfileService 1.0 PowerProfileService.qml
+singleton PowerService 1.0 PowerService.qml

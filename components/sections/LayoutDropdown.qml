@@ -16,8 +16,6 @@ Rectangle {
     height: implicitHeight
     radius: 14
     color: Theme.card
-    border.width: 1
-    border.color: Theme.border
 
     Column {
         id: options

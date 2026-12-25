@@ -15,8 +15,6 @@ Rectangle {
     visible: opacity > 0
     radius: Theme.radiusSmall
     color: Theme.card
-    border.width: 1
-    border.color: Theme.border
 
     implicitWidth: Math.max(titleMetrics.width, detailMetrics.width) + 20
     implicitHeight: (titleMetrics.height + detailMetrics.height) + 14

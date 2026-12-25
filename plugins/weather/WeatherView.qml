@@ -86,8 +86,6 @@ FocusScope {
                 height: 28
                 radius: 14
                 color: refHover.hovered ? Theme.buttonHover : Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 Text {
                     anchors.centerIn: parent
@@ -119,8 +117,6 @@ FocusScope {
             implicitHeight: 96
             radius: 16
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
             RowLayout {
                 anchors.fill: parent
@@ -223,8 +219,6 @@ FocusScope {
                 height: 52
                 radius: 12
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.fill: parent
@@ -245,8 +239,6 @@ FocusScope {
                 height: 52
                 radius: 12
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.fill: parent
@@ -267,8 +259,6 @@ FocusScope {
                 height: 52
                 radius: 12
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.fill: parent
@@ -289,8 +279,6 @@ FocusScope {
                 height: 52
                 radius: 12
                 color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
 
                 RowLayout {
                     anchors.fill: parent

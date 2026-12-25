@@ -118,10 +118,6 @@ PanelWindow {
         implicitHeight: contentCol.implicitHeight + 44
         radius: 18
         color: Theme.background
-        border.width: 1
-        border.color: root.flow && root.flow.supplementaryIsError
-            ? Theme.danger
-            : Theme.border
 
         // Swallow clicks inside the card so they don't cancel via the scrim.
         TapHandler {}
@@ -197,10 +193,6 @@ PanelWindow {
                 color: root.flow && root.flow.supplementaryIsError
                     ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.14)
                     : Theme.surface
-                border.width: 1
-                border.color: root.flow && root.flow.supplementaryIsError
-                    ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.45)
-                    : Theme.border
 
                 Text {
                     id: suppText
@@ -234,10 +226,8 @@ PanelWindow {
                     implicitHeight: 40
                     radius: 10
                     color: Theme.surface
-                    border.width: 1
-                    border.color: passwordInput.activeFocus
-                        ? Theme.accent
-                        : Theme.border
+                    border.width: passwordInput.activeFocus ? 1 : 0
+                    border.color: Theme.accent
 
                     RowLayout {
                         anchors.fill: parent

@@ -13,13 +13,8 @@ Rectangle {
     radius: 12
     color: Theme.surfaceVariant
 
-    // Crisp, bounded outer border matching theme system tokens
-    border.width: selected ? 2 : 1
-    border.color: selected ? Theme.accent : Theme.border
-
-    Behavior on border.color {
-        ColorAnimation { duration: Theme.animationFast }
-    }
+    border.width: selected ? 2 : 0
+    border.color: Theme.accent
 
     Behavior on border.width {
         NumberAnimation { duration: Theme.animationFast }
@@ -28,8 +23,8 @@ Rectangle {
     // Image container strictly clipped within card bounds
     ClippingRectangle {
         anchors.fill: parent
-        anchors.margins: selected ? 2 : 1
-        radius: Math.max(0, root.radius - (selected ? 2 : 1))
+        anchors.margins: selected ? 2 : 0
+        radius: Math.max(0, root.radius - (selected ? 2 : 0))
 
         Image {
             id: img

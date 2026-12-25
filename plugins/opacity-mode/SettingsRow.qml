@@ -7,7 +7,7 @@ import "../../services/power"
 ColumnLayout {
     id: root
     Layout.fillWidth: true
-    spacing: 10
+    spacing: 12
 
     property var islandController: null
     property var islandState: null
@@ -53,8 +53,6 @@ ColumnLayout {
             height: 28
             radius: 14
             color: gearHover.hovered ? Theme.buttonHover : Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
             Text {
                 anchors.centerIn: parent

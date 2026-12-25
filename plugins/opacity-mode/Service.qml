@@ -7,8 +7,8 @@ Item {
     visible: false
 
     property var powerProfileService: null
-    readonly property string activeProfile: powerProfileService ? powerProfileService.activeProfile : "balanced"
-    readonly property bool isPowerSaver: powerProfileService ? powerProfileService.isPowerSaver : false
+    readonly property string activeProfile: (powerProfileService && powerProfileService.activeProfile) ? powerProfileService.activeProfile : "balanced"
+    readonly property bool isPowerSaver: !!(powerProfileService && powerProfileService.isPowerSaver)
     readonly property string cacheBase: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache"))
 
     onPowerProfileServiceChanged: syncWithProfile()

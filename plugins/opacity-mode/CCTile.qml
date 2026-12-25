@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 
@@ -16,12 +17,10 @@ Rectangle {
     readonly property bool isOpaque: mode === "opaque"
     readonly property bool isOverridden: overrideMode !== ""
 
-    implicitWidth: 46
-    implicitHeight: 52
+    implicitWidth: 160
+    implicitHeight: 46
     radius: 16
-    color: isOpaque ? Theme.accent : Theme.surface
-    border.width: 1
-    border.color: Theme.border
+    color: isOpaque ? Theme.accent : (tileHover.hovered ? Theme.buttonHover : Theme.surface)
 
     FileView {
         id: stateFile
@@ -71,12 +70,25 @@ Rectangle {
         toggleProc.running = true
     }
 
-    Text {
+    RowLayout {
         anchors.centerIn: parent
-        text: root.isOpaque ? "󰖨" : "󰖧"
-        color: root.isOpaque ? Theme.background : Theme.textPrimary
-        font.family: Theme.iconFont
-        font.pixelSize: 20
+        spacing: 8
+
+        Text {
+            text: root.isOpaque ? "󰖨" : "󰖧"
+            color: root.isOpaque ? Theme.background : Theme.textPrimary
+            font.family: Theme.iconFont
+            font.pixelSize: 17
+            Layout.alignment: Qt.AlignVCenter
+        }
+
+        Text {
+            text: root.isOpaque ? "Opaque" : "Transparent"
+            color: root.isOpaque ? Theme.background : Theme.textPrimary
+            font.pixelSize: 12
+            font.bold: true
+            Layout.alignment: Qt.AlignVCenter
+        }
     }
 
     // Manual override indicator dot in top-right corner
@@ -91,7 +103,7 @@ Rectangle {
         color: root.isOpaque ? Theme.background : Theme.accent
     }
 
-    HoverHandler { cursorShape: Qt.PointingHandCursor }
+    HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: root.toggleOverride() }
 
     Component.onCompleted: {

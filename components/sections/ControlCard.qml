@@ -19,11 +19,7 @@ Rectangle {
     implicitWidth: 150
     implicitHeight: 60
     radius: 20
-    color: Theme.surface
-    border.width: 1
-    border.color: active
-                  ? Theme.accent
-                  : Theme.border
+    color: active ? Theme.surfaceVariant : Theme.surface
 
     Row {
         anchors.fill: parent

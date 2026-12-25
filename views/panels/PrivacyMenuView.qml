@@ -82,13 +82,11 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: 58
             radius: 14
-            color: Theme.surface
-            border.width: 1
-            border.color: root.selectedRow === 0
-                              ? Theme.borderSelected
-                              : Theme.border
+            color: root.selectedRow === 0
+                       ? Theme.surfaceVariant
+                       : Theme.surface
 
-            Behavior on border.color {
+            Behavior on color {
                 ColorAnimation {
                     duration: Theme.animationFast
                 }
@@ -198,13 +196,11 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: 58
             radius: 14
-            color: Theme.surface
-            border.width: 1
-            border.color: root.selectedRow === 1
-                              ? Theme.borderSelected
-                              : Theme.border
+            color: root.selectedRow === 1
+                       ? Theme.surfaceVariant
+                       : Theme.surface
 
-            Behavior on border.color {
+            Behavior on color {
                 ColorAnimation {
                     duration: Theme.animationFast
                 }
@@ -274,13 +270,11 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: 58
             radius: 14
-            color: Theme.surface
-            border.width: 1
-            border.color: root.selectedRow === 2
-                              ? Theme.borderSelected
-                              : Theme.border
+            color: root.selectedRow === 2
+                       ? Theme.surfaceVariant
+                       : Theme.surface
 
-            Behavior on border.color {
+            Behavior on color {
                 ColorAnimation {
                     duration: Theme.animationFast
                 }

@@ -1,0 +1,5 @@
+singleton FocusService 1.0 FocusService.qml
+singleton MediaService 1.0 MediaService.qml
+singleton PluginService 1.0 PluginService.qml
+singleton PrivacyService 1.0 PrivacyService.qml
+singleton StorageService 1.0 StorageService.qml

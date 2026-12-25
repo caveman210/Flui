@@ -137,8 +137,6 @@ FocusScope {
                     height: 26
                     radius: 13
                     color: ConfigStore.wallpaperShuffle ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Theme.surface
-                    border.width: 1
-                    border.color: ConfigStore.wallpaperShuffle ? Theme.accent : Theme.border
 
                     Row {
                         id: shuffleRow
@@ -179,8 +177,6 @@ FocusScope {
                     height: 28
                     radius: 14
                     color: root.showSettings || cogHover.hovered ? Theme.surfaceVariant : Theme.surface
-                    border.width: 1
-                    border.color: root.showSettings ? Theme.accent : Theme.border
 
                     Text {
                         anchors.centerIn: parent
@@ -220,8 +216,6 @@ FocusScope {
             visible: root.showSettings && root.activeWallpaperPath.length === 0
             radius: 14
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
             clip: true
 
             Column {
@@ -453,8 +447,8 @@ FocusScope {
                         height: 26
                         radius: 7
                         color: Theme.background
-                        border.width: 1
-                        border.color: wpDirInput.activeFocus ? Theme.accent : Theme.border
+                        border.width: wpDirInput.activeFocus ? 1 : 0
+                        border.color: Theme.accent
 
                         RowLayout {
                             anchors.fill: parent
@@ -650,8 +644,8 @@ FocusScope {
                                         anchors.fill: parent
                                         radius: 10
                                         color: background
-                                        border.width: paletteCard.selected ? 2 : 1
-                                        border.color: paletteCard.selected ? primary : Theme.border
+                                        border.width: paletteCard.selected ? 2 : 0
+                                        border.color: primary
                                     }
 
                                     Column {
@@ -682,8 +676,6 @@ FocusScope {
                                                     height: 14
                                                     radius: 7
                                                     color: modelData
-                                                    border.color: paletteCard.background
-                                                    border.width: 1
                                                 }
                                             }
                                         }
@@ -728,8 +720,6 @@ FocusScope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     radius: 10
                     color: Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
 
                     Column {
                         anchors.fill: parent
@@ -759,8 +749,8 @@ FocusScope {
                                         height: 18
                                         radius: 9
                                         color: modelData
-                                        border.width: WallpaperService.sourceColor === modelData ? 2 : 1
-                                        border.color: WallpaperService.sourceColor === modelData ? Theme.accent : Theme.border
+                                        border.width: WallpaperService.sourceColor === modelData ? 2 : 0
+                                        border.color: Theme.accent
 
                                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                                         TapHandler {
@@ -804,8 +794,6 @@ FocusScope {
                                         height: 18
                                         radius: 4
                                         color: root.activePaletteColors[modelData] || "#888888"
-                                        border.width: 1
-                                        border.color: Theme.border
 
                                         Text {
                                             anchors.centerIn: parent
@@ -835,8 +823,8 @@ FocusScope {
                                     height: 24
                                     radius: 6
                                     color: Theme.inputBackground
-                                    border.width: 1
-                                    border.color: hexInput.activeFocus ? Theme.accent : Theme.inputBorder
+                                    border.width: hexInput.activeFocus ? 1 : 0
+                                    border.color: Theme.accent
 
                                     TextInput {
                                         id: hexInput
@@ -891,8 +879,6 @@ FocusScope {
                             color: WallpaperService.isPreviewing
                                 ? Theme.accent
                                 : (previewHover.hovered ? Theme.surfaceVariant : Theme.surface)
-                            border.width: 1
-                            border.color: WallpaperService.isPreviewing ? Theme.accent : Theme.border
 
                             Row {
                                 anchors.centerIn: parent

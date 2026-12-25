@@ -16,8 +16,8 @@ Rectangle {
     height: 100
     radius: 16
     color: backgroundColor
-    border.width: selected ? 3 : 1
-    border.color: selected ? Theme.accent : Theme.border
+    border.width: selected ? 2 : 0
+    border.color: Theme.accent
 
     Column {
         anchors.fill: parent

@@ -6,12 +6,11 @@ import "."
 
 Rectangle {
     id: root
+    property var pluginService: null
     Layout.fillWidth: true
     implicitHeight: 64
     radius: 12
     color: Theme.surface
-    border.width: 1
-    border.color: Theme.border
     clip: true
 
     RowLayout {
@@ -62,5 +61,5 @@ Rectangle {
     }
 
     HoverHandler { cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: PluginService.openView("weather", "center") }
+    TapHandler { onTapped: (root.pluginService || PluginService).openView("weather", "center") }
 }
