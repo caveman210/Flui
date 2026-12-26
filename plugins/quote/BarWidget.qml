@@ -12,6 +12,7 @@ RowLayout {
 
     property var slotHarness: null
     readonly property bool isCompactBar: !!(slotHarness && slotHarness.isCompactBar)
+    readonly property int privacyCount: slotHarness ? slotHarness.privacyCount : 0
     readonly property real availableWidth: slotHarness ? slotHarness.remainingWidth : 260
     readonly property int textAvailableWidth: Math.max(0, Math.floor(availableWidth - quoteIcon.implicitWidth - 7))
     readonly property bool canShowText: !isCompactBar && textAvailableWidth >= 48

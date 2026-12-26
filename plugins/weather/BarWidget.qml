@@ -9,6 +9,7 @@ Item {
 
     property var slotHarness: null
     readonly property bool isCompactBar: !!(slotHarness && slotHarness.isCompactBar)
+    readonly property int privacyCount: slotHarness ? slotHarness.privacyCount : 0
 
     implicitHeight: 28
     implicitWidth: barRow.implicitWidth
