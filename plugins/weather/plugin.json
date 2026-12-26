@@ -22,6 +22,11 @@
       "position": "append"
     },
     {
+      "slot": "island.info",
+      "source": "IslandWidget.qml",
+      "position": "append"
+    },
+    {
       "slot": "calendar.weather",
       "source": "CalendarPill.qml",
       "position": "append"

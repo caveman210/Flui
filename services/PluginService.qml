@@ -14,7 +14,24 @@ Singleton {
     property var plugins: []
     property var slotRegistry: ({})
     property var activeHooks: []
+    property var pluginHealth: ({})
     property bool loading: false
+
+    function setPluginHealthy(pluginId, healthy) {
+        if (!pluginId) return
+        var val = !!healthy
+        if (root.pluginHealth.hasOwnProperty(pluginId) && root.pluginHealth[pluginId] === val)
+            return
+        var next = Object.assign({}, root.pluginHealth)
+        next[pluginId] = val
+        root.pluginHealth = next
+    }
+
+    function isPluginHealthy(pluginId) {
+        if (!pluginId || !root.pluginHealth.hasOwnProperty(pluginId))
+            return true
+        return !!root.pluginHealth[pluginId]
+    }
 
     // Fast lookup for enabled plugin IDs
     property var enabledPluginIds: {

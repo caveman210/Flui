@@ -3,11 +3,9 @@ import QtQuick.Layouts
 
 import "../../styles"
 import "../../core"
-import "../../island"
 import "../../components/bar"
 import "../../components/common"
 import "../../services"
-import "../../config"
 
 Item {
     id: root
@@ -21,7 +19,7 @@ Item {
     SpaceHarness {
         id: leftHarness
         totalWidth: root.width > 0 ? (root.width - Theme.sectionGap) : 200
-        isBar: IslandState.layoutIsBar || ConfigStore.layout === 2 || ConfigStore.layout === 3
+        isBar: false
         privacyCount: privacy.activeCount
         privacyActive: privacy.anyActive
     }
@@ -36,7 +34,7 @@ Item {
 
         NotificationBell {
             id: notifBell
-            visible: !IslandState.layoutIsBar && !root.hasMedia
+            visible: !root.hasMedia
             Layout.alignment: Qt.AlignVCenter
             HoverHandler {
                 id: bellHover
@@ -53,18 +51,19 @@ Item {
         NowPlayingWidget {
             id: nowPlaying
             visible: root.hasMedia
-            cavaOnly: !IslandState.layoutIsBar
+            cavaOnly: true
             hovered: sectionHover.hovered
             Layout.alignment: Qt.AlignVCenter
         }
 
-        // Extensibility Slot: bar.info (Weather, Motivation, etc.)
+        // Extensibility Slot: island.info (Weather preferred, Quote fallback on failure)
         // Dynamically occupies the maximal remaining space allocated by the harness
         ExtensionSlot {
             id: infoSlot
-            slotName: "bar.info"
+            slotName: "island.info"
             orientation: "horizontal"
-            cycle: true
+            fallbackMode: true
+            preferredPluginId: "weather"
             visible: !root.hasMedia
             Layout.alignment: Qt.AlignVCenter
             Layout.fillWidth: true
@@ -73,7 +72,7 @@ Item {
 
         PrivacyCluster {
             id: privacy
-            visible: !IslandState.layoutIsBar && privacy.anyActive && !root.hasMedia
+            visible: privacy.anyActive && !root.hasMedia
             Layout.alignment: Qt.AlignVCenter
             onVisibleChanged: {
                 if (visible) leftHarness.requestSpace("privacy", implicitWidth + row.spacing)

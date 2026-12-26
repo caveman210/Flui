@@ -1,11 +1,21 @@
 import QtQuick
+import "../../services"
 import "."
 
 Item {
     id: root
 
+    readonly property bool isAvailable: WeatherService.loaded && WeatherService.errorMessage === "" && !WeatherService.isStale
+
+    function syncHealth() {
+        PluginService.setPluginHealthy("weather", isAvailable)
+    }
+
+    onIsAvailableChanged: syncHealth()
+
     // When spawned by PluginService (plugin enabled in store):
     Component.onCompleted: {
+        syncHealth()
         WeatherService.refresh()
     }
 

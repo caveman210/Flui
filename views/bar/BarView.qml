@@ -18,6 +18,12 @@ Item {
     readonly property real compactContentWidth: leftArea.implicitWidth + 16 + clockButton.implicitWidth + 16 + rightSection.implicitWidth
     readonly property real compactWidth: compactContentWidth + 40
     readonly property real weatherCenterX: leftArea.x + infoSlot.x + infoSlot.width / 2
+    readonly property real siblingLeftWidth: notifBell.implicitWidth + 16
+        + (workspaceChip.visible ? workspaceChip.implicitWidth + 16 : 0)
+        + (mediaRow.visible ? mediaRow.implicitWidth + 16 : 0)
+    readonly property real maxInfoWidth: root.compact
+        ? 280
+        : Math.max(20, (clockButton.x - leftArea.x - 16) - root.siblingLeftWidth)
 
     RowLayout {
         id: leftArea
@@ -26,6 +32,7 @@ Item {
         spacing: 16
 
         NotificationBell {
+            id: notifBell
             Layout.alignment: Qt.AlignVCenter
         }
 
@@ -33,10 +40,11 @@ Item {
             id: infoSlot
             Layout.alignment: Qt.AlignVCenter
             compact: root.compact
-            harnessWidth: 320
+            harnessWidth: Math.min(320, root.maxInfoWidth)
         }
 
         BarWorkspaceChip {
+            id: workspaceChip
             Layout.alignment: Qt.AlignVCenter
             clustered: false
         }

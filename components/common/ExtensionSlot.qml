@@ -17,6 +17,8 @@ Item {
     property real itemSpacing: 8
     property bool cycle: false
     property int cycleIntervalMs: 1800000 // 30 minutes
+    property bool fallbackMode: false
+    property string preferredPluginId: ""
     property int currentIndex: 0
     property SpaceHarness spaceHarness: null
     property var slotContext: null
@@ -85,7 +87,7 @@ Item {
     Timer {
         id: cycleTimer
         interval: root.cycleIntervalMs
-        running: root.cycle && root.injections.length > 1
+        running: root.cycle && !root.fallbackMode && root.injections.length > 1
         repeat: true
         onTriggered: {
             root.currentIndex = (root.currentIndex + 1) % root.injections.length
@@ -93,6 +95,26 @@ Item {
     }
 
     readonly property var effectiveInjections: {
+        if (root.fallbackMode) {
+            var _dep1 = ConfigStore.disabledPlugins
+            var _dep2 = ConfigStore.enabledPlugins
+            var _dep3 = PluginService.pluginHealth
+            var firstEnabled = null
+            var firstHealthy = null
+            for (var i = 0; i < root.injections.length; i++) {
+                var inj = root.injections[i]
+                if (!inj || !PluginService.isPluginEnabled(inj.pluginId))
+                    continue
+                if (!firstEnabled) firstEnabled = inj
+                var healthy = PluginService.isPluginHealthy(inj.pluginId)
+                if (healthy && inj.pluginId === root.preferredPluginId)
+                    return [inj]
+                if (healthy && !firstHealthy)
+                    firstHealthy = inj
+            }
+            if (firstHealthy) return [firstHealthy]
+            return firstEnabled ? [firstEnabled] : []
+        }
         if (!root.cycle || root.injections.length <= 1)
             return root.injections
         var idx = root.currentIndex % root.injections.length

@@ -28,7 +28,8 @@ Item {
         id: infoSlot
         slotName: "bar.info"
         orientation: "horizontal"
-        cycle: true
+        fallbackMode: true
+        preferredPluginId: "weather"
         spaceHarness: harness
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
