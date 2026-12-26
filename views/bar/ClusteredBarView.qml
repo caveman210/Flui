@@ -92,6 +92,11 @@ Item {
             compact: true
             harnessWidth: 280
         }
+
+        BarWorkspaceChip {
+            Layout.alignment: Qt.AlignVCenter
+            clustered: true
+        }
     }
 
     BarClockButton {

@@ -6,12 +6,30 @@ import Quickshell.Io
 
 import "../../core"
 import "../../island"
+import "../shell"
 
 Singleton {
     id: root
     property int volume: 0
     property bool muted: false
     property bool _osdReady: false
+    property bool barPulseActive: false
+
+    Timer {
+        id: barPulseTimer
+        interval: 2000
+        repeat: false
+        onTriggered: root.barPulseActive = false
+    }
+
+    function pulseBarVolume(level, isMuted) {
+        if (isMuted !== undefined)
+            root.muted = !!isMuted
+        if (level !== undefined && !isNaN(level) && level >= 0)
+            root.volume = Math.round(level)
+        root.barPulseActive = true
+        barPulseTimer.restart()
+    }
 
     // Single icon mapping shared by the sliders, control center and
     // every OSD (StatusWatcher included) so glyphs never disagree.
@@ -72,8 +90,12 @@ Singleton {
                     IslandState.mode !== IslandState.controlCenterMode &&
                     IslandState.mode !== IslandState.expandedMode &&
                     IslandState.mode === IslandState.defaultMode
-                )
-                    root.showOsd()
+                ) {
+                    if (IslandState.layoutIsBar && !AutoHideService.hidden && !AutoHideService.fullscreenFocused)
+                        root.pulseBarVolume()
+                    else
+                        root.showOsd()
+                }
             }
         }
     }

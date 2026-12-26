@@ -53,12 +53,21 @@ Item {
                 // Sync ControlCenter slider without polling.
                 AudioService.update()
 
-                // Skip OSD while in control center or expanded mode.
+                // Skip feedback while in control center or expanded mode.
                 if (
                     IslandState.mode === IslandState.controlCenterMode ||
                     IslandState.mode === IslandState.expandedMode
                 )
                     return
+
+                // Bar views extend the ControlPill volume readout instead of popping the OSD
+                if (IslandState.layoutIsBar && !AutoHideService.hidden && !AutoHideService.fullscreenFocused) {
+                    if (value === -1)
+                        AudioService.pulseBarVolume(AudioService.volume, true)
+                    else
+                        AudioService.pulseBarVolume(value, false)
+                    return
+                }
 
                 if (value === -1) {
                     StatusManager.show({

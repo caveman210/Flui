@@ -7,6 +7,7 @@ import "../components/sections"
 import "../views/bar"
 import "../views/shared"
 import "../services/notification"
+import "../services/shell"
 
 Rectangle {
     id: root
@@ -104,6 +105,7 @@ Rectangle {
     // feedback. A bottom-docked bar has no top edge to attach to,
     // so OsdWindow shows the toast as a top pill instead.
     readonly property bool osdOpen: barLayout && !bottomDock
+        && !AutoHideService.fullscreenFocused && !AutoHideService.hidden
         && StatusManager.visible
         && !panelOpen && !trayOpen && !callOpen
     readonly property real osdWidth: osdView.implicitWidth

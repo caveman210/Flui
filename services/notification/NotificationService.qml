@@ -9,6 +9,7 @@ import "../../core"
 import "../../config"
 import "../../island"
 import ".."
+import "../shell"
 import "../notification/NotifUtils.js" as NotifUtils
 import "../notification"
 
@@ -31,6 +32,21 @@ Singleton {
 
     property int unreadCount: 0
     property bool dnd: ConfigStore.dnd
+    property bool barToastActive: false
+    property string barToastTitle: ""
+
+    Timer {
+        id: barToastTimer
+        interval: 2800
+        repeat: false
+        onTriggered: root.barToastActive = false
+    }
+
+    function pulseBarNotification(title) {
+        root.barToastTitle = String(title || "Notification")
+        root.barToastActive = true
+        barToastTimer.restart()
+    }
 
     onDndChanged: {
         if (ConfigStore.dnd !== dnd) {
@@ -232,6 +248,12 @@ Singleton {
         // When holding the expanded pill / expanded notch, do not show OSD over the expandedview.
         // Instead, just push to notifcenter (already stored in NotificationStore).
         if (!IslandState.layoutIsBar && (IslandState.mode === IslandState.expandedMode || IslandState.islandHovered)) {
+            return
+        }
+
+        // Bar views extend the NotificationBell rightward instead of popping the OSD
+        if (IslandState.layoutIsBar && !AutoHideService.hidden && !AutoHideService.fullscreenFocused) {
+            root.pulseBarNotification(title)
             return
         }
 

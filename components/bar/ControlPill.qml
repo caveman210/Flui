@@ -183,7 +183,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 clip: true
                 implicitHeight: volLabel.implicitHeight
-                implicitWidth: volHover.hovered ? (volLabel.implicitWidth + 5) : 0
+                implicitWidth: (volHover.hovered || AudioService.barPulseActive) ? (volLabel.implicitWidth + 5) : 0
                 Behavior on implicitWidth {
                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                 }
@@ -194,7 +194,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.volHoverLabel
                     color: AudioService.volume > 100 && !AudioService.muted
-                        ? Theme.danger
+                        ? Theme.overdriveColorForTier(Theme.overdriveTier(AudioService.volume / 100), Theme.accent)
                         : Theme.textPrimary
                     font.pixelSize: 12
                 }

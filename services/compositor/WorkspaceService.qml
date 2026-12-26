@@ -28,21 +28,52 @@ Item {
         return !hasMedia && !hasCall && !hasPrivacy
     }
 
+    Timer {
+        id: barWsTimer
+        interval: 2500
+        repeat: false
+        onTriggered: IslandState.barWorkspaceActive = false
+    }
+
+    function isSpecialWorkspace(label, index) {
+        var s = String(label || "").trim().toLowerCase()
+        if (s.indexOf("special") === 0 || s === "sp" || s.indexOf("scratch") !== -1)
+            return true
+        if (typeof index === "number" && index < 0)
+            return true
+        if (s.length > 0 && isNaN(Number(s)))
+            return true
+        return false
+    }
+
+    function handleWorkspaceSwitch(label, index) {
+        if (IslandState.layoutIsBar && !AutoHideService.hidden && !AutoHideService.fullscreenFocused) {
+            var special = isSpecialWorkspace(label, index)
+            IslandState.barWorkspaceSpecial = special
+            IslandState.barWorkspaceLabel = special ? "Sp" : String(label)
+            IslandState.barWorkspaceActive = true
+            barWsTimer.restart()
+            return
+        }
+
+        if (!root.canShowWorkspace())
+            return
+
+        StatusManager.show({
+            mode: "workspace",
+            icon: "󰍹",
+            title: label,
+            value: index,
+            statusWidth: 200,
+            statusHeight: 33
+        })
+    }
+
     NiriWorkspaceMonitor {
         active: CompositorService.isNiri
 
         onWorkspaceActivated: function(label, index) {
-            if (!root.canShowWorkspace())
-                return
-
-            StatusManager.show({
-                mode: "workspace",
-                icon: "󰍹",
-                title: label,
-                value: index,
-                statusWidth: 200,
-                statusHeight: 33
-            })
+            root.handleWorkspaceSwitch(label, index)
         }
 
         onWindowFocusChanged: function(focused, appId) {
@@ -58,17 +89,7 @@ Item {
         active: CompositorService.isHyprland
 
         onWorkspaceActivated: function(name) {
-            if (!root.canShowWorkspace())
-                return
-
-            StatusManager.show({
-                mode: "workspace",
-                icon: "󰍹",
-                title: name,
-                value: Number(name),
-                statusWidth: 200,
-                statusHeight: 33
-            })
+            root.handleWorkspaceSwitch(name, Number(name))
         }
     }
 }

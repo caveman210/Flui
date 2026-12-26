@@ -36,6 +36,11 @@ Item {
             harnessWidth: 320
         }
 
+        BarWorkspaceChip {
+            Layout.alignment: Qt.AlignVCenter
+            clustered: false
+        }
+
         RowLayout {
             id: mediaRow
             visible: MediaService.hasPlayer

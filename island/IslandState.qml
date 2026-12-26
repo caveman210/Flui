@@ -123,6 +123,11 @@ Singleton {
 
 
 
+    // Transient bar-only workspace indicator state (Pill/Notch keep StatusManager OSD)
+    property bool barWorkspaceActive: false
+    property string barWorkspaceLabel: ""
+    property bool barWorkspaceSpecial: false
+
     // Centered card in the wallpaper carousel, kept across opens.
     property int wallpaperSelection: 0
 
